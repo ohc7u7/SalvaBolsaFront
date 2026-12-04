@@ -21,6 +21,9 @@ class ApiFalsa {
     },
   };
   final pedidos = <http.Request>[];
+
+  /// Pedidos del vecino (#41), del más reciente al más antiguo.
+  final rescates = <Map<String, dynamic>>[];
   final minutosHabilitados = {15, 30, 60};
   int siguiente = 1;
   Map<String, Object>? fallo; // Si no es null, toda llamada responde esto.
@@ -66,6 +69,28 @@ class ApiFalsa {
     }
     if (ruta == '/vecinos/me/metricas') {
       return _json({'bolsasRescatadas': 7, 'ahorroAcumulado': 15990});
+    }
+
+    if (ruta == '/vecinos/me/pedidos') {
+      final q = r.url.queryParameters;
+      const activos = {'RESERVADA', 'CONFIRMADA'};
+      final estado = q['estado'];
+      final lista = [
+        for (final p in rescates)
+          if ((q['grupo'] == 'ACTIVOS') == activos.contains(p['estado']) &&
+              (estado == null || p['estado'] == estado))
+            p,
+      ];
+      final page = int.parse(q['page']!), size = int.parse(q['size']!);
+      return _json({
+        'items': lista.skip(page * size).take(size).toList(),
+        'meta': {
+          'page': page,
+          'size': size,
+          'totalItems': lista.length,
+          'totalPages': (lista.length + size - 1) ~/ size,
+        },
+      });
     }
 
     const base = '/comercios/me/plantillas';
@@ -115,3 +140,56 @@ class ApiFalsa {
   int contar(String metodo, String ruta) =>
       pedidos.where((r) => r.method == metodo && r.url.path == ruta).length;
 }
+
+/// Pedido de Mis rescates con los datos del contrato.
+Map<String, dynamic> pedidoFalso(
+  String id,
+  String estado, {
+  String comercio = 'Panadería Los Aromos',
+  List<int> precios = const [2990],
+  DateTime? retencionExpiraEn,
+  List<Map<String, dynamic>> reembolsos = const [],
+}) => {
+  'pedidoId': id,
+  'numeroPedido': 'P-20260924-$id',
+  'estado': estado,
+  'insignia': const {
+    'RESERVADA': 'En carrito',
+    'CONFIRMADA': 'Pagado · Pendiente de retiro',
+    'RETIRADA': 'Retirado',
+    'EXPIRADA_NO_SHOW': 'No retirado',
+    'ANULADA': 'Anulado',
+    'CANCELADA_REEMBOLSADA': 'Cancelado · Reembolsado',
+  }[estado],
+  'comercio': {
+    'comercioId': 'c1',
+    'nombreComercial': comercio,
+    'direccion': 'Av. Alemania 0845',
+    'comuna': 'TEMUCO',
+  },
+  'items': [
+    for (final (i, precio) in precios.indexed)
+      {
+        'itemId': '$id-$i',
+        'bolsaId': 'b$i',
+        'publicacionId': 'o$i',
+        'categoria': 'PANADERIA_PASTELERIA',
+        'nombre': 'Bolsa de pan $i',
+        'precioRemate': precio,
+        'valorMinimoGarantizado': 9500,
+        'estadoBolsa': 'RESERVADA',
+      },
+  ],
+  'total': precios.fold(0, (a, b) => a + b),
+  'ventana': {
+    'inicio': '2026-09-24T19:00:00-03:00',
+    'fin': '2026-09-24T20:15:00-03:00',
+    'limiteRetiro': '2026-09-24T20:30:00-03:00',
+    'corteCierre': '2026-09-24T21:00:00-03:00',
+  },
+  'retencionExpiraEn': ?retencionExpiraEn?.toUtc().toIso8601String(),
+  'credencialDisponible': estado == 'CONFIRMADA',
+  'reembolsos': reembolsos,
+  'creadoEn': '2026-09-24T18:02:00-03:00',
+  'actualizadoEn': '2026-09-24T18:02:00-03:00',
+};

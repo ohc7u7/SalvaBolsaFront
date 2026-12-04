@@ -11,10 +11,12 @@ abstract final class Lucide {
   static const check = IconData(0xe06c, fontFamily: _f);
   static const chevronDown = IconData(0xe06d, fontFamily: _f);
   static const circleQuestionMark = IconData(0xe082, fontFamily: _f);
+  static const clock = IconData(0xe087, fontFamily: _f);
   static const compass = IconData(0xe09b, fontFamily: _f);
   static const croissant = IconData(0xe2ae, fontFamily: _f);
   static const ham = IconData(0xe5d7, fontFamily: _f);
   static const hammer = IconData(0xe0ec, fontFamily: _f);
+  static const hourglass = IconData(0xe296, fontFamily: _f);
   static const layoutDashboard = IconData(0xe1c1, fontFamily: _f);
   static const lock = IconData(0xe10b, fontFamily: _f);
   static const logIn = IconData(0xe10d, fontFamily: _f);
@@ -30,6 +32,7 @@ abstract final class Lucide {
   static const shoppingBag = IconData(0xe15b, fontFamily: _f);
   static const shoppingBasket = IconData(0xe4ea, fontFamily: _f);
   static const store = IconData(0xe3e4, fontFamily: _f);
+  static const ticket = IconData(0xe20f, fontFamily: _f);
   static const user = IconData(0xe19f, fontFamily: _f);
   static const wallet = IconData(0xe204, fontFamily: _f);
 }
