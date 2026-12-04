@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:salvabolsa/screens/publico/ilustracion_bolsa.dart';
 import 'package:salvabolsa/services/sesion/almacen.dart';
@@ -17,6 +18,17 @@ double _avance(WidgetTester t) {
 
 void main() {
   setUp(() => guardarAcceso(null));
+
+  testWidgets('cambiar de página no anima: la nueva aparece de inmediato', (
+    t,
+  ) async {
+    await abrir(t, '/');
+    GoRouter.of(t.element(find.byType(Scaffold).first)).go('/ayuda');
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 16));
+    expect(find.byType(IlustracionBolsa), findsNothing);
+    expect(find.byType(Scaffold), findsOneWidget);
+  });
 
   testWidgets('la bolsa de la portada se anima y termina en su lugar', (
     t,

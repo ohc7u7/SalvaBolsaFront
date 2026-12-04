@@ -54,28 +54,38 @@ class _AplicacionState extends State<Aplicacion> {
       for (final entrada in paginas.entries)
         GoRoute(
           path: entrada.key,
-          builder: (context, state) => ListenableBuilder(
-            listenable: sesion,
-            builder: (_, _) => Marco(
-              ruta: entrada.key,
-              ubicacion: state.uri.path,
-              visitas: visitas.cambios,
-              cliente: cliente,
-              child: _contenido(context, entrada.key, state),
+          // Cambio de página instantáneo, como en la web anterior: sin el
+          // zoom de Material, que movía también el encabezado y el pie.
+          pageBuilder: (context, state) => NoTransitionPage(
+            key: state.pageKey,
+            child: ListenableBuilder(
+              listenable: sesion,
+              builder: (_, _) => Marco(
+                ruta: entrada.key,
+                ubicacion: state.uri.path,
+                visitas: visitas.cambios,
+                cliente: cliente,
+                child: _contenido(context, entrada.key, state),
+              ),
             ),
           ),
         ),
     ],
-    errorBuilder: (context, state) => Marco(
-      ruta: '',
-      ubicacion: state.uri.path,
-      visitas: visitas.cambios,
-      cliente: cliente,
-      child: MensajePagina(
-        titulo: 'No encontramos esta página',
-        detalle: 'Revisa la dirección o vuelve al inicio.',
-        icono: Lucide.searchX,
-        children: [Boton('Volver al inicio', alPulsar: () => context.go('/'))],
+    errorPageBuilder: (context, state) => NoTransitionPage(
+      key: state.pageKey,
+      child: Marco(
+        ruta: '',
+        ubicacion: state.uri.path,
+        visitas: visitas.cambios,
+        cliente: cliente,
+        child: MensajePagina(
+          titulo: 'No encontramos esta página',
+          detalle: 'Revisa la dirección o vuelve al inicio.',
+          icono: Lucide.searchX,
+          children: [
+            Boton('Volver al inicio', alPulsar: () => context.go('/')),
+          ],
+        ),
       ),
     ),
   );
