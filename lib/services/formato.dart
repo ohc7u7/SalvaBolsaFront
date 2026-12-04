@@ -36,9 +36,10 @@ DateTime horaChile(DateTime instante) {
   return utc.add(Duration(hours: verano ? -3 : -4));
 }
 
+// Abreviaturas de la Tabla 14 de la SRS ("24 sep").
 const _meses = [
   'ene', 'feb', 'mar', 'abr', 'may', 'jun', //
-  'jul', 'ago', 'sept', 'oct', 'nov', 'dic',
+  'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
 ];
 
 String _dos(int n) => n.toString().padLeft(2, '0');
@@ -46,8 +47,26 @@ String _dos(int n) => n.toString().padLeft(2, '0');
 /// "4 dic 2026, 14:05", en hora de Chile.
 String fechaHora(DateTime instante) {
   final c = horaChile(instante);
-  return '${c.day} ${_meses[c.month - 1]} ${c.year}, '
-      '${_dos(c.hour)}:${_dos(c.minute)}';
+  return '${c.day} ${_meses[c.month - 1]} ${c.year}, ${hora(instante)}';
+}
+
+/// "14:05", en hora de Chile y formato de 24 horas.
+String hora(DateTime instante) {
+  final c = horaChile(instante);
+  return '${_dos(c.hour)}:${_dos(c.minute)}';
+}
+
+/// "24 sep", en hora de Chile: fechas del historial (Tabla 14).
+String diaMes(DateTime instante) {
+  final c = horaChile(instante);
+  return '${c.day} ${_meses[c.month - 1]}';
+}
+
+/// "24 sep, 19:00–20:15": ventana de retiro con guion largo (Tabla 14).
+String ventanaRetiro(DateTime inicio, DateTime fin) {
+  final mismoDia = diaMes(inicio) == diaMes(fin);
+  return '${diaMes(inicio)}, ${hora(inicio)}–'
+      '${mismoDia ? '' : '${diaMes(fin)}, '}${hora(fin)}';
 }
 
 /// "9500" o "9.500" → 9500. Devuelve null si no es un monto entero mayor

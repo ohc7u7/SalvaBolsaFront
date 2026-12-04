@@ -10,6 +10,8 @@ import '../screens/comercio/productos/lista.dart';
 import '../screens/publico/inicio.dart';
 import '../screens/vecino/perfil/editar_perfil.dart';
 import '../screens/vecino/perfil/perfil.dart';
+import '../screens/vecino/rescates/reglas_rescates.dart';
+import '../screens/vecino/rescates/rescates.dart';
 import '../services/perfil_vecino.dart';
 import '../services/sesion/sesion.dart';
 import '../widgets/formulario.dart';
@@ -124,6 +126,11 @@ class _AplicacionState extends State<Aplicacion> {
           cliente: cliente,
           avisos: avisos,
           id: id,
+        );
+      case rutaRescates:
+        return PaginaRescates(
+          cliente: cliente,
+          filtros: leerFiltros(state.uri.queryParametersAll),
         );
       case rutaPerfil:
         return PaginaPerfil(perfil: perfil);
