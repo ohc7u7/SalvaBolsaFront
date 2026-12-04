@@ -22,7 +22,9 @@ class _AplicacionState extends State<Aplicacion> {
   final sesion = Sesion();
   late final transporte = widget.transporte ?? http.Client();
   late final cliente = Cliente(sesion, transporte);
+  final visitas = _Visitas();
   late final router = GoRouter(
+    observers: [visitas],
     initialLocation: widget.inicial,
     refreshListenable: sesion,
     redirect: (context, state) {
@@ -50,18 +52,22 @@ class _AplicacionState extends State<Aplicacion> {
       for (final entrada in paginas.entries)
         GoRoute(
           path: entrada.key,
-          builder: (context, state) => Marco(
-            ruta: entrada.key,
-            cliente: cliente,
-            child: ListenableBuilder(
-              listenable: sesion,
-              builder: (_, _) => _contenido(context, entrada.key, state),
+          builder: (context, state) => ListenableBuilder(
+            listenable: sesion,
+            builder: (_, _) => Marco(
+              ruta: entrada.key,
+              ubicacion: state.uri.path,
+              visitas: visitas.cambios,
+              cliente: cliente,
+              child: _contenido(context, entrada.key, state),
             ),
           ),
         ),
     ],
     errorBuilder: (context, state) => Marco(
       ruta: '',
+      ubicacion: state.uri.path,
+      visitas: visitas.cambios,
       cliente: cliente,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,46 +85,73 @@ class _AplicacionState extends State<Aplicacion> {
   Widget _contenido(BuildContext context, String ruta, GoRouterState state) {
     if (ruta == '/') return const Inicio();
     final volver = state.uri.queryParameters['volver'];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Titulo(paginas[ruta]!),
-        const SizedBox(height: 12),
-        if (ruta == '/sin-permiso') ...[
-          const Text('Es para otro tipo de cuenta.'),
-          TextButton(
-            onPressed: () => context.go(inicioDe(sesion.rol)),
-            child: Text(sesion.rol == null ? 'Ir al inicio' : 'Ir a mi página'),
-          ),
-        ] else if (ruta == '/entrar') ...[
-          Text(
-            volver == null
-                ? 'El inicio de sesión todavía no está disponible.'
-                : 'Necesitas entrar con tu cuenta para ver esa página.',
-          ),
-          if (sesion.vencida)
-            Semantics(
-              liveRegion: true,
-              child: const Text(
-                'Este acceso ya venció. Crea otros con la herramienta local.',
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 64),
+      child: DefaultTextStyle.merge(
+        textAlign: TextAlign.center,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            CircleAvatar(
+              radius: 36,
+              backgroundColor: const Color(0xffdcefe3),
+              child: Icon(
+                ruta == '/entrar'
+                    ? Icons.login
+                    : ruta == '/sin-permiso'
+                    ? Icons.lock_outline
+                    : Icons.construction,
+                size: 32,
+                color: verde,
               ),
             ),
-          if (kDebugMode) ...[
-            const SizedBox(height: 24),
-            const Titulo('Cuentas de prueba', tamano: 24),
-            if (CuentaPrueba.cargar().isEmpty)
-              const Text('No hay cuentas. Créalas con la herramienta local.'),
-            for (final cuenta in CuentaPrueba.cargar())
-              OutlinedButton(
-                onPressed: () {
-                  sesion.entrar(cuenta.token);
-                },
-                child: Text(cuenta.nombre),
+            const SizedBox(height: 16),
+            Titulo(
+              paginas[ruta]!,
+              tamano: (MediaQuery.sizeOf(context).width * .04).clamp(32, 40),
+            ),
+            const SizedBox(height: 12),
+            if (ruta == '/sin-permiso') ...[
+              const Text('Es para otro tipo de cuenta.'),
+              TextButton(
+                onPressed: () => context.go(inicioDe(sesion.rol)),
+                child: Text(
+                  sesion.rol == null ? 'Ir al inicio' : 'Ir a mi página',
+                ),
               ),
+            ] else if (ruta == '/entrar') ...[
+              Text(
+                volver == null
+                    ? 'El inicio de sesión todavía no está disponible.'
+                    : 'Necesitas entrar con tu cuenta para ver esa página.',
+              ),
+              if (sesion.vencida)
+                Semantics(
+                  liveRegion: true,
+                  child: const Text(
+                    'Este acceso ya venció. Crea otros con la herramienta local.',
+                  ),
+                ),
+              if (kDebugMode) ...[
+                const SizedBox(height: 24),
+                const Titulo('Cuentas de prueba', tamano: 24, nivel: 2),
+                if (CuentaPrueba.cargar().isEmpty)
+                  const Text(
+                    'No hay cuentas. Créalas con la herramienta local.',
+                  ),
+                for (final cuenta in CuentaPrueba.cargar())
+                  OutlinedButton(
+                    onPressed: () {
+                      sesion.entrar(cuenta.token);
+                    },
+                    child: Text(cuenta.nombre),
+                  ),
+              ],
+            ] else
+              const Text('Estamos preparando esta sección.'),
           ],
-        ] else
-          const Text('Estamos preparando esta sección.'),
-      ],
+        ),
+      ),
     );
   }
 
@@ -138,8 +171,17 @@ class _AplicacionState extends State<Aplicacion> {
   @override
   void dispose() {
     router.dispose();
+    visitas.cambios.dispose();
     sesion.dispose();
     if (widget.transporte == null) transporte.close();
     super.dispose();
+  }
+}
+
+class _Visitas extends NavigatorObserver {
+  final cambios = ValueNotifier(0);
+  @override
+  void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    if (previousTopRoute != null) cambios.value++;
   }
 }
