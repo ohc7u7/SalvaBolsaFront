@@ -6,6 +6,18 @@ import '../services/cliente.dart';
 import 'iconos.dart';
 import 'piezas.dart';
 
+/// Lleva el foco al campo con error. Si el campo ya lo tenía (se acababa de
+/// escribir en él), en la web el clic en el botón deja el foco del navegador
+/// fuera del campo: se suelta y se vuelve a pedir en el cuadro siguiente.
+void enfocarError(FocusNode foco) {
+  if (foco.hasFocus) foco.unfocus();
+  WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      if (foco.context?.mounted ?? false) foco.requestFocus();
+    })
+    ..scheduleFrame();
+}
+
 /// Tamaño del título principal de una página, como en la web anterior.
 double tamanoTitulo(BuildContext context) =>
     (MediaQuery.sizeOf(context).width * .04).clamp(32.0, 40.0);
@@ -231,6 +243,7 @@ class CampoTexto extends StatelessWidget {
     this.soloLectura = false,
     this.teclado,
     this.autocompletar,
+    this.pista,
     this.alCambiar,
     this.alEnviar,
     this.oculto = false,
@@ -243,6 +256,9 @@ class CampoTexto extends StatelessWidget {
 
   /// Botón dentro del campo, a la derecha (por ejemplo, mostrar la clave).
   final Widget? sufijo;
+
+  /// Texto gris que se ve mientras el campo está vacío.
+  final String? pista;
   final FocusNode? foco;
   final bool invalido, corto, soloLectura;
   final int lineas;
@@ -274,6 +290,8 @@ class CampoTexto extends StatelessWidget {
       cursorColor: verdeOscuro,
       decoration: InputDecoration(
         isDense: true,
+        hintText: pista,
+        hintStyle: letra(color: textoSuave, alto: 1.5),
         filled: true,
         fillColor: soloLectura ? arena : Colors.white,
         contentPadding: const EdgeInsets.symmetric(
@@ -299,7 +317,7 @@ class CampoTexto extends StatelessWidget {
   }
 }
 
-/// Lista desplegable (comuna, minutos) con el mismo aspecto.
+/// Lista desplegable (comuna, minutos, producto) con el mismo aspecto.
 class CampoLista<T> extends StatelessWidget {
   const CampoLista({
     super.key,
@@ -308,8 +326,14 @@ class CampoLista<T> extends StatelessWidget {
     required this.alCambiar,
     this.foco,
     this.invalido = false,
+    this.corto = true,
+    this.pista,
   });
-  final T valor;
+
+  /// Null si todavía no se elige nada: se ve la pista.
+  final T? valor;
+  final bool corto;
+  final String? pista;
   final Map<T, String> opciones;
   final ValueChanged<T> alCambiar;
   final FocusNode? foco;
@@ -318,9 +342,12 @@ class CampoLista<T> extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerLeft,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 260),
+      constraints: BoxConstraints(maxWidth: corto ? 260 : double.infinity),
       child: DropdownButtonFormField<T>(
         initialValue: valor,
+        hint: pista == null
+            ? null
+            : Text(pista!, style: letra(color: texto, alto: 1.5)),
         focusNode: foco,
         isExpanded: true,
         icon: const Icon(Lucide.chevronDown, size: 20, color: verdeOscuro),
@@ -352,7 +379,14 @@ class CampoLista<T> extends StatelessWidget {
             DropdownMenuItem(value: key, child: Text(value)),
         ],
         onChanged: (v) {
-          if (v != null) alCambiar(v);
+          if (v == null) return;
+          // Se avisa en el cuadro siguiente, ya cerrada la lista: si la
+          // página cambia de alto mientras se cierra (por ejemplo, al
+          // quitar un error) con la página desplazada, la accesibilidad de
+          // Flutter 3.50 falla.
+          WidgetsBinding.instance
+            ..addPostFrameCallback((_) => alCambiar(v))
+            ..scheduleFrame();
         },
       ),
     ),

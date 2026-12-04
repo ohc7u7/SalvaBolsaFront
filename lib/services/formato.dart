@@ -118,3 +118,20 @@ String? revisarTexto(String texto, int maximo, String vacio) =>
 
 String? revisarLargo(String texto, int maximo) =>
     largo(texto) > maximo ? 'Usa $maximo caracteres como máximo.' : null;
+
+/// Instante → "19:05": la hora de Chile tal como se escribe en un campo de
+/// hora.
+String horaDeCampo(DateTime instante) {
+  final c = horaChile(instante);
+  return '${_dos(c.hour)}:${_dos(c.minute)}';
+}
+
+/// "19:05", "9:05" o "1905" → "19:05" o "09:05". Null si no es una hora de
+/// 24 horas.
+String? leerHora(String texto) {
+  final m = RegExp(r'^(\d{1,2}):?(\d{2})$').firstMatch(texto.trim());
+  if (m == null) return null;
+  final hora = int.parse(m[1]!), minuto = int.parse(m[2]!);
+  if (hora > 23 || minuto > 59) return null;
+  return '${_dos(hora)}:${_dos(minuto)}';
+}

@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import '../services/cliente.dart';
+import '../screens/comercio/bolsas/similar.dart';
 import '../screens/comercio/productos/detalle.dart';
 import '../screens/comercio/productos/formulario_producto.dart';
 import '../screens/comercio/productos/lista.dart';
@@ -22,9 +23,17 @@ import 'rutas.dart';
 import 'tema.dart';
 
 class Aplicacion extends StatefulWidget {
-  const Aplicacion({super.key, this.inicial, this.transporte});
+  const Aplicacion({
+    super.key,
+    this.inicial,
+    this.transporte,
+    this.reloj = DateTime.now,
+  });
   final String? inicial;
   final http.Client? transporte;
+
+  /// Hora actual; las pruebas la fijan.
+  final DateTime Function() reloj;
   @override
   State<Aplicacion> createState() => _AplicacionState();
 }
@@ -131,6 +140,13 @@ class _AplicacionState extends State<Aplicacion> {
         return PaginaRescates(
           cliente: cliente,
           filtros: leerFiltros(state.uri.queryParametersAll),
+        );
+      case '/comercio/bolsas/:id/similar':
+        return PaginaSimilar(
+          key: ValueKey(id),
+          cliente: cliente,
+          id: id!,
+          reloj: widget.reloj,
         );
       case rutaPerfil:
         return PaginaPerfil(perfil: perfil);
