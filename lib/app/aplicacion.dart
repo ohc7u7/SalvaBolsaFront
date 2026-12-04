@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +6,7 @@ import '../services/cliente.dart';
 import '../screens/comercio/productos/detalle.dart';
 import '../screens/comercio/productos/formulario_producto.dart';
 import '../screens/comercio/productos/lista.dart';
+import '../screens/publico/entrar.dart';
 import '../screens/publico/inicio.dart';
 import '../screens/vecino/perfil/editar_perfil.dart';
 import '../screens/vecino/perfil/perfil.dart';
@@ -154,56 +154,10 @@ class _AplicacionState extends State<Aplicacion> {
       );
     }
     if (ruta == '/entrar') {
-      final cuentas = CuentaPrueba.cargar();
-      return MensajePagina(
-        titulo: titulo,
-        detalle: state.uri.queryParameters['volver'] == null
-            ? 'El inicio de sesión todavía no está disponible.'
-            : 'Necesitas entrar con tu cuenta para ver esa página.',
-        icono: Lucide.logIn,
-        children: [
-          // Solo en desarrollo: entra con un acceso de prueba, sin contraseña.
-          if (kDebugMode)
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 320),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Titulo(
-                    'Cuentas de prueba',
-                    tamano: 20,
-                    nivel: 2,
-                    alineacion: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                  if (cuentas.isEmpty)
-                    Text(
-                      'No hay cuentas. Créalas con la herramienta local.',
-                      textAlign: TextAlign.center,
-                      style: letra(color: textoSuave, alto: 1.6),
-                    ),
-                  for (final cuenta in cuentas) ...[
-                    Boton(
-                      cuenta.nombre,
-                      variante: Variante.claro,
-                      ancho: true,
-                      alPulsar: () => sesion.entrar(cuenta.token),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                ],
-              ),
-            ),
-          if (sesion.vencida)
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                'Este acceso ya venció. Crea otros con la herramienta local.',
-                textAlign: TextAlign.center,
-                style: letra(color: rojo, peso: 550),
-              ),
-            ),
-        ],
+      return PaginaEntrar(
+        cliente: cliente,
+        pedida: state.uri.queryParameters['volver'] != null,
+        vencida: sesion.vencida,
       );
     }
     return MensajePagina(
