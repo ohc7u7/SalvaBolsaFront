@@ -233,8 +233,16 @@ class CampoTexto extends StatelessWidget {
     this.autocompletar,
     this.alCambiar,
     this.alEnviar,
+    this.oculto = false,
+    this.sufijo,
   });
   final TextEditingController controlador;
+
+  /// Oculta lo escrito (contraseñas).
+  final bool oculto;
+
+  /// Botón dentro del campo, a la derecha (por ejemplo, mostrar la clave).
+  final Widget? sufijo;
   final FocusNode? foco;
   final bool invalido, corto, soloLectura;
   final int lineas;
@@ -253,6 +261,9 @@ class CampoTexto extends StatelessWidget {
       controller: controlador,
       focusNode: foco,
       readOnly: soloLectura,
+      obscureText: oculto,
+      enableSuggestions: !oculto,
+      autocorrect: !oculto,
       minLines: lineas,
       maxLines: lineas,
       keyboardType: lineas > 1 ? TextInputType.multiline : teclado,
@@ -272,6 +283,7 @@ class CampoTexto extends StatelessWidget {
         border: normal,
         enabledBorder: normal,
         focusedBorder: linea(cafe, 3),
+        suffixIcon: sufijo,
       ),
     );
     return Align(

@@ -6,7 +6,7 @@ import 'sesion/sesion.dart';
 
 const direccionApi = String.fromEnvironment(
   'API_URL',
-  defaultValue: 'http://127.0.0.1:8000',
+  defaultValue: 'http://127.0.0.1:8000/api/v1',
 );
 
 class ErrorApi implements Exception {
@@ -27,7 +27,9 @@ ErrorApi comoErrorApi(Object fallo) =>
 
 class Cliente {
   Cliente(this.sesion, this.httpCliente, {String direccion = direccionApi})
-    : base = direccion.replaceFirst(RegExp(r'/+$'), '');
+    : base = direccion.replaceFirst(RegExp(r'/+$'), '') {
+    sesion.renovador = _renovar;
+  }
   final Sesion sesion;
   final http.Client httpCliente;
   final String base;
@@ -37,7 +39,9 @@ class Cliente {
     Object? cuerpo,
     bool autenticado = true,
   }) async {
+    if (autenticado) await sesion.esperarRenovacion();
     final token = autenticado ? sesion.token : null;
+    if (token != null) sesion.actividad();
     final solicitud = http.Request(metodo, Uri.parse(base + ruta));
     if (token != null) solicitud.headers['Authorization'] = 'Bearer $token';
     if (cuerpo != null) {
@@ -82,5 +86,32 @@ class Cliente {
       );
     }
     return datos;
+  }
+
+  /// Pide un acceso nuevo con el código de renovación (#6). No cuenta como
+  /// actividad y no pasa por [pedir], para no cerrar la sesión dos veces.
+  Future<Renovacion> _renovar(String codigo) async {
+    try {
+      final solicitud = http.Request('POST', Uri.parse('$base/auth/refresh'))
+        ..headers['Content-Type'] = 'application/json; charset=utf-8'
+        ..bodyBytes = utf8.encode(jsonEncode({'refreshToken': codigo}));
+      final respuesta = await http.Response.fromStream(
+        await httpCliente.send(solicitud),
+      );
+      if (respuesta.statusCode != 200) {
+        return respuesta.statusCode >= 500
+            ? Renovacion.sinConexion
+            : Renovacion.rechazada;
+      }
+      final datos = jsonDecode(utf8.decode(respuesta.bodyBytes));
+      sesion.nuevoAcceso(datos['accessToken'], datos['refreshToken']);
+      return sesion.token == datos['accessToken']
+          ? Renovacion.lista
+          : Renovacion.rechazada;
+    } on http.ClientException {
+      return Renovacion.sinConexion;
+    } catch (_) {
+      return Renovacion.rechazada;
+    }
   }
 }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/rutas.dart';
 import '../app/tema.dart';
+import '../services/autenticacion.dart';
 import '../services/cliente.dart';
 import '../services/formato.dart';
 import '../services/perfil_vecino.dart';
@@ -187,10 +188,10 @@ class _MarcoState extends State<Marco> {
         peso: 600,
         relleno: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
-      onPressed: () {
+      onPressed: () async {
         if (dentro) {
-          sesion.cerrar();
-          context.go('/');
+          await widget.cliente.cerrarSesion();
+          if (mounted) context.go('/');
         } else {
           context.go('/entrar');
         }
@@ -617,17 +618,14 @@ class _Conexion extends StatefulWidget {
 
 // Ayuda para desarrollo: muestra si el backend responde.
 class _ConexionState extends State<_Conexion> {
-  late final estado =
-      Cliente(
-            widget.cliente.sesion,
-            widget.cliente.httpCliente,
-            direccion: Uri.parse(widget.cliente.base).origin,
-          )
-          .pedir('/openapi.json', autenticado: false)
-          .then(
-            (_) => 'Backend conectado',
-            onError: (_) => 'Backend sin conexión',
-          );
+  // Petición directa, sin sesión: no debe tocar la sesión ni su renovación.
+  late final estado = widget.cliente.httpCliente
+      .get(Uri.parse('${Uri.parse(widget.cliente.base).origin}/openapi.json'))
+      .then(
+        (r) =>
+            r.statusCode == 200 ? 'Backend conectado' : 'Backend sin conexión',
+        onError: (_) => 'Backend sin conexión',
+      );
   @override
   Widget build(BuildContext context) => FutureBuilder(
     future: estado,

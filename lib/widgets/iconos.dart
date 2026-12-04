@@ -13,6 +13,8 @@ abstract final class Lucide {
   static const circleQuestionMark = IconData(0xe082, fontFamily: _f);
   static const compass = IconData(0xe09b, fontFamily: _f);
   static const croissant = IconData(0xe2ae, fontFamily: _f);
+  static const eye = IconData(0xe0ba, fontFamily: _f);
+  static const eyeOff = IconData(0xe0bb, fontFamily: _f);
   static const ham = IconData(0xe5d7, fontFamily: _f);
   static const hammer = IconData(0xe0ec, fontFamily: _f);
   static const layoutDashboard = IconData(0xe1c1, fontFamily: _f);

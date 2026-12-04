@@ -43,7 +43,8 @@ class ApiFalsa {
         fallo!['mensaje'] as String,
       );
     }
-    final ruta = r.url.path;
+    // La web usa /api/v1 por defecto; las reglas de abajo no lo repiten.
+    final ruta = r.url.path.replaceFirst('/api/v1', '');
     final cuerpo = r.body.isEmpty ? null : jsonDecode(r.body);
     final ahora = DateTime.utc(2026, 12, 4, 17, 5).toIso8601String();
 
@@ -112,6 +113,11 @@ class ApiFalsa {
     return _error(404, 'NO_ENCONTRADO', 'Ruta desconocida.');
   });
 
-  int contar(String metodo, String ruta) =>
-      pedidos.where((r) => r.method == metodo && r.url.path == ruta).length;
+  int contar(String metodo, String ruta) => pedidos
+      .where(
+        (r) =>
+            r.method == metodo &&
+            r.url.path.replaceFirst('/api/v1', '') == ruta,
+      )
+      .length;
 }
