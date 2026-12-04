@@ -6,6 +6,18 @@ import '../services/cliente.dart';
 import 'iconos.dart';
 import 'piezas.dart';
 
+/// Lleva el foco al campo con error. Si el campo ya lo tenía (se acababa de
+/// escribir en él), en la web el clic en el botón deja el foco del navegador
+/// fuera del campo: se suelta y se vuelve a pedir en el cuadro siguiente.
+void enfocarError(FocusNode foco) {
+  if (foco.hasFocus) foco.unfocus();
+  WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      if (foco.context?.mounted ?? false) foco.requestFocus();
+    })
+    ..scheduleFrame();
+}
+
 /// Tamaño del título principal de una página, como en la web anterior.
 double tamanoTitulo(BuildContext context) =>
     (MediaQuery.sizeOf(context).width * .04).clamp(32.0, 40.0);
@@ -340,7 +352,14 @@ class CampoLista<T> extends StatelessWidget {
             DropdownMenuItem(value: key, child: Text(value)),
         ],
         onChanged: (v) {
-          if (v != null) alCambiar(v);
+          if (v == null) return;
+          // Se avisa en el cuadro siguiente, ya cerrada la lista: si la
+          // página cambia de alto mientras se cierra (por ejemplo, al
+          // quitar un error) con la página desplazada, la accesibilidad de
+          // Flutter 3.50 falla.
+          WidgetsBinding.instance
+            ..addPostFrameCallback((_) => alCambiar(v))
+            ..scheduleFrame();
         },
       ),
     ),

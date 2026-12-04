@@ -101,7 +101,7 @@ class _EstadoFormulario extends State<FormularioProductoPagina> {
     if (datos == null) {
       // Lleva al primer campo con error.
       final primero = focos.keys.firstWhere(validacion.errores.containsKey);
-      focos[primero]!.requestFocus();
+      enfocarError(focos[primero]!);
       return;
     }
     setState(() => guardando = true);

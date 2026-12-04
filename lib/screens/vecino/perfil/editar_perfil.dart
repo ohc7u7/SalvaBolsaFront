@@ -159,7 +159,7 @@ class _FormularioDatosState extends State<_FormularioDatos>
     setState(() => intento = true);
     final r = validacion;
     if (r.cambios == null) {
-      focos[focos.keys.firstWhere(r.errores.containsKey)]!.requestFocus();
+      enfocarError(focos[focos.keys.firstWhere(r.errores.containsKey)]!);
       return;
     }
     enviar(r.cambios!);
@@ -296,7 +296,7 @@ class _PreferenciasState extends State<_FormularioPreferencias>
       perfil: widget.perfil,
     );
     if (r.cambios == null) {
-      focoCanales.requestFocus();
+      enfocarError(focoCanales);
       return;
     }
     enviar(r.cambios!);
