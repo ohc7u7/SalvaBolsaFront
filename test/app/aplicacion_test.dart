@@ -33,7 +33,11 @@ void main() {
       'Necesitas entrar con tu cuenta para ver esa página.',
     ),
     ('/comercio/saldo', 'VECINO', 'Es para otro tipo de cuenta.'),
-    ('/comercio/productos/nuevo', 'COMERCIANTE', 'Guardar producto'),
+    (
+      '/comercio/productos/nuevo',
+      'COMERCIANTE',
+      'Guardarlo no publica bolsas. Todos los campos son obligatorios.',
+    ),
     ('/inventada', null, 'No encontramos esta página'),
   ]) {
     testWidgets('abre ${caso.$1} como ${caso.$2 ?? "visitante"}', (

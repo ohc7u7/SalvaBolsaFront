@@ -4,8 +4,15 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import '../services/cliente.dart';
+import '../screens/comercio/productos/detalle.dart';
+import '../screens/comercio/productos/formulario_producto.dart';
+import '../screens/comercio/productos/lista.dart';
 import '../screens/publico/inicio.dart';
+import '../screens/vecino/perfil/editar_perfil.dart';
+import '../screens/vecino/perfil/perfil.dart';
+import '../services/perfil_vecino.dart';
 import '../services/sesion/sesion.dart';
+import '../widgets/formulario.dart';
 import '../widgets/iconos.dart';
 import '../widgets/marco.dart';
 import '../widgets/piezas.dart';
@@ -24,6 +31,8 @@ class _AplicacionState extends State<Aplicacion> {
   final sesion = Sesion();
   late final transporte = widget.transporte ?? http.Client();
   late final cliente = Cliente(sesion, transporte);
+  late final perfil = PerfilVecino(cliente);
+  final avisos = Avisos();
   final visitas = _Visitas();
   late final router = GoRouter(
     observers: [visitas],
@@ -65,6 +74,8 @@ class _AplicacionState extends State<Aplicacion> {
                 ubicacion: state.uri.path,
                 visitas: visitas.cambios,
                 cliente: cliente,
+                perfil: perfil,
+                avisos: avisos,
                 child: _contenido(context, entrada.key, state),
               ),
             ),
@@ -78,6 +89,8 @@ class _AplicacionState extends State<Aplicacion> {
         ubicacion: state.uri.path,
         visitas: visitas.cambios,
         cliente: cliente,
+        perfil: perfil,
+        avisos: avisos,
         child: MensajePagina(
           titulo: 'No encontramos esta página',
           detalle: 'Revisa la dirección o vuelve al inicio.',
@@ -92,6 +105,33 @@ class _AplicacionState extends State<Aplicacion> {
 
   Widget _contenido(BuildContext context, String ruta, GoRouterState state) {
     if (ruta == '/') return const Inicio();
+    final id = state.pathParameters['id'];
+    switch (ruta) {
+      case '/comercio/productos':
+        return ListaProductos(cliente: cliente);
+      case '/comercio/productos/nuevo':
+        return FormularioProductoPagina(cliente: cliente, avisos: avisos);
+      case '/comercio/productos/:id':
+        return DetalleProducto(
+          key: ValueKey(id),
+          cliente: cliente,
+          avisos: avisos,
+          id: id!,
+        );
+      case '/comercio/productos/:id/editar':
+        return FormularioProductoPagina(
+          key: ValueKey(id),
+          cliente: cliente,
+          avisos: avisos,
+          id: id,
+        );
+      case rutaPerfil:
+        return PaginaPerfil(perfil: perfil);
+      case '/vecino/perfil/datos':
+        return EditarDatos(perfil: perfil, avisos: avisos);
+      case '/vecino/perfil/preferencias':
+        return EditarPreferencias(perfil: perfil, avisos: avisos);
+    }
     final titulo = paginas[ruta]!;
     if (ruta == '/sin-permiso') {
       return MensajePagina(
@@ -183,6 +223,8 @@ class _AplicacionState extends State<Aplicacion> {
   void dispose() {
     router.dispose();
     visitas.cambios.dispose();
+    perfil.dispose();
+    avisos.dispose();
     sesion.dispose();
     if (widget.transporte == null) transporte.close();
     super.dispose();

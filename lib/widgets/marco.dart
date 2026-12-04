@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../app/rutas.dart';
 import '../app/tema.dart';
 import '../services/cliente.dart';
+import '../services/formato.dart';
+import '../services/perfil_vecino.dart';
+import 'formulario.dart';
 import 'iconos.dart';
 import 'piezas.dart';
 
@@ -33,11 +36,15 @@ class Marco extends StatefulWidget {
     required this.visitas,
     required this.ubicacion,
     required this.cliente,
+    required this.perfil,
+    required this.avisos,
     required this.child,
   });
   final String ruta, ubicacion;
   final ValueListenable<int> visitas;
   final Cliente cliente;
+  final PerfilVecino perfil;
+  final Avisos avisos;
   final Widget child;
   @override
   State<Marco> createState() => _MarcoState();
@@ -55,12 +62,26 @@ class _MarcoState extends State<Marco> {
     super.initState();
     widget.visitas.addListener(enfocarPagina);
     if (widget.visitas.value > 0) enfocarPagina();
+    borrarAvisoAjeno();
+  }
+
+  // El aviso de otra página se borra al llegar a esta.
+  void borrarAvisoAjeno() {
+    if (widget.avisos.ruta == null || widget.avisos.ruta == widget.ubicacion) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (widget.avisos.ruta != widget.ubicacion) widget.avisos.borrar();
+    });
   }
 
   @override
   void didUpdateWidget(Marco anterior) {
     super.didUpdateWidget(anterior);
-    if (anterior.ubicacion != widget.ubicacion) enfocarPagina();
+    if (anterior.ubicacion != widget.ubicacion) {
+      enfocarPagina();
+      borrarAvisoAjeno();
+    }
   }
 
   // Al cambiar de página, el teclado y el lector comienzan en el contenido.
@@ -93,7 +114,15 @@ class _MarcoState extends State<Marco> {
       child: Semantics(
         container: true,
         explicitChildNodes: true,
-        child: widget.child,
+        child: ruta == '/'
+            ? widget.child
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AvisoPagina(avisos: widget.avisos, ruta: widget.ubicacion),
+                  widget.child,
+                ],
+              ),
       ),
     );
     final barraVecino = vecino && ancho <= 600;
@@ -195,7 +224,7 @@ class _MarcoState extends State<Marco> {
         vecino && sesion.rol == 'VECINO'
         ? _Zona(
             key: ValueKey(sesion.token),
-            cliente: widget.cliente,
+            perfil: widget.perfil,
             maximo: maximo,
             separada: separada,
           )
@@ -613,14 +642,15 @@ class _ConexionState extends State<_Conexion> {
 }
 
 /// Comuna o barrio donde busca el vecino. Solo informa: se edita en Perfil.
+/// Usa el perfil compartido, así que cambia en cuanto se guarda.
 class _Zona extends StatefulWidget {
   const _Zona({
     super.key,
-    required this.cliente,
+    required this.perfil,
     required this.maximo,
     this.separada = false,
   });
-  final Cliente cliente;
+  final PerfilVecino perfil;
   final double maximo;
   final bool separada;
   @override
@@ -628,25 +658,23 @@ class _Zona extends StatefulWidget {
 }
 
 class _ZonaState extends State<_Zona> {
-  late final perfil = widget.cliente.pedir('/vecinos/me');
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-    future: perfil,
-    builder: (_, s) {
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => widget.perfil.cargar());
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.perfil,
+    builder: (_, _) {
       final estilo = letra(tamano: 15, color: textoSuave);
-      if (s.hasError) {
+      final p = widget.perfil.perfil;
+      if (p == null && widget.perfil.error != null) {
         return Text('No se pudo cargar la zona de búsqueda.', style: estilo);
       }
-      if (s.data is! Map) return const SizedBox.shrink();
-      final p = s.data as Map;
-      final comuna = const {
-        'TEMUCO': 'Temuco',
-        'PADRE_LAS_CASAS': 'Padre Las Casas',
-      }[p['comuna']];
-      final texto = [
-        p['barrio'],
-        comuna,
-      ].whereType<String>().where((s) => s.trim().isNotEmpty).join(', ');
+      if (p == null) return const SizedBox.shrink();
+      final texto = zona(barrio: p.barrio, comuna: p.comuna);
       final fila = ConstrainedBox(
         constraints: BoxConstraints(maxWidth: widget.maximo),
         child: Row(
