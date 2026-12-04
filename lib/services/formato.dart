@@ -135,3 +135,14 @@ String? leerHora(String texto) {
   if (hora > 23 || minuto > 59) return null;
   return '${_dos(hora)}:${_dos(minuto)}';
 }
+
+/// Horario con guion largo, como pide la SRS: "19:00–20:15".
+String ventanaHoraria(DateTime inicio, DateTime fin) =>
+    '${hora(inicio)}–${hora(fin)}';
+
+/// 350 → "350 m"; 1249 → "1,2 km".
+String distancia(int metros) {
+  if (metros < 1000) return '$metros m';
+  final decimas = (metros + 50) ~/ 100;
+  return '${_miles(decimas ~/ 10)},${decimas % 10} km';
+}

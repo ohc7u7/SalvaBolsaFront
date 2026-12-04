@@ -176,7 +176,7 @@ void main() {
     await abrir(t, '/vecino/rescates', 'VECINO');
     expect(find.text('No tienes pedidos activos'), findsOneWidget);
     await pulsar(t, find.text('Descubrir otra bolsa'));
-    expect(find.text('Descubrir'), findsWidgets);
+    expect(find.text('Descubre bolsas cerca de ti'), findsOneWidget);
   });
 
   testWidgets('cuenta regresiva vencida se anuncia', (t) async {

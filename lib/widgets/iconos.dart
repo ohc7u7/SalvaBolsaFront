@@ -21,6 +21,7 @@ abstract final class Lucide {
   static const hourglass = IconData(0xe296, fontFamily: _f);
   static const layoutDashboard = IconData(0xe1c1, fontFamily: _f);
   static const lock = IconData(0xe10b, fontFamily: _f);
+  static const locateFixed = IconData(0xe1db, fontFamily: _f);
   static const logIn = IconData(0xe10d, fontFamily: _f);
   static const logOut = IconData(0xe10e, fontFamily: _f);
   static const mapPin = IconData(0xe111, fontFamily: _f);
@@ -30,7 +31,10 @@ abstract final class Lucide {
   static const piggyBank = IconData(0xe13a, fontFamily: _f);
   static const plus = IconData(0xe13d, fontFamily: _f);
   static const qrCode = IconData(0xe1df, fontFamily: _f);
+  static const refreshCw = IconData(0xe145, fontFamily: _f);
+  static const search = IconData(0xe151, fontFamily: _f);
   static const searchX = IconData(0xe4ad, fontFamily: _f);
+  static const shieldCheck = IconData(0xe1ff, fontFamily: _f);
   static const shoppingBag = IconData(0xe15b, fontFamily: _f);
   static const shoppingBasket = IconData(0xe4ea, fontFamily: _f);
   static const store = IconData(0xe3e4, fontFamily: _f);

@@ -9,6 +9,8 @@ import '../screens/comercio/productos/formulario_producto.dart';
 import '../screens/comercio/productos/lista.dart';
 import '../screens/publico/entrar.dart';
 import '../screens/publico/inicio.dart';
+import '../screens/vecino/descubrir/filtros.dart';
+import '../screens/vecino/descubrir/pagina_descubrir.dart';
 import '../screens/vecino/perfil/editar_perfil.dart';
 import '../screens/vecino/perfil/perfil.dart';
 import '../screens/vecino/rescates/reglas_rescates.dart';
@@ -147,6 +149,13 @@ class _AplicacionState extends State<Aplicacion> {
           cliente: cliente,
           id: id!,
           reloj: widget.reloj,
+        );
+      case descubrir:
+        return PaginaDescubrir(
+          cliente: cliente,
+          filtros: FiltrosDescubrir.leer(state.uri.queryParametersAll),
+          rol: sesion.rol,
+          token: sesion.token,
         );
       case rutaPerfil:
         return PaginaPerfil(perfil: perfil);

@@ -24,6 +24,10 @@ class ApiFalsa {
       },
     },
   };
+
+  /// Bolsas de Descubrir (#25) y la hora del servidor que se informa.
+  final cercanas = <Map<String, dynamic>>[];
+  String horaServidor = '2026-12-04T17:05:00-03:00';
   final pedidos = <http.Request>[];
 
   /// Pedidos del vecino (#41), del más reciente al más antiguo.
@@ -114,6 +118,8 @@ class ApiFalsa {
           : _json(b);
     }
 
+    if (ruta == '/publicaciones/cercanas') return _cercanas(r);
+
     const base = '/comercios/me/plantillas';
     if (ruta == base && r.method == 'GET') {
       final todas = r.url.queryParameters['incluirArchivadas'] == 'true';
@@ -165,6 +171,58 @@ class ApiFalsa {
             r.url.path.replaceFirst('/api/v1', '') == ruta,
       )
       .length;
+
+  // Reglas de #25 que usa la web: origen, zona, búsqueda, categorías y
+  // páginas desde 0.
+  http.Response _cercanas(http.Request r) {
+    final p = r.url.queryParametersAll;
+    String? uno(String clave) => p[clave]?.single;
+    final lat = double.tryParse(uno('lat') ?? '');
+    final String origen;
+    if (lat != null) {
+      if (lat > -38.5 || lat < -39) {
+        return _error(
+          422,
+          'FUERA_DE_ZONA_PILOTO',
+          'Salva Bolsa opera solo en Temuco y Padre Las Casas',
+        );
+      }
+      origen = 'GPS_DISPOSITIVO';
+    } else if (r.headers['authorization'] != null) {
+      origen = 'COMUNA_PERFIL';
+    } else if (uno('comuna') != null) {
+      origen = 'COMUNA_PARAMETRO';
+    } else {
+      return _error(
+        422,
+        'UBICACION_REQUERIDA',
+        'Elige una comuna de la zona piloto para ver bolsas cercanas',
+      );
+    }
+    final q = (uno('q') ?? '').toLowerCase();
+    final elegidas = p['categorias'] ?? const [];
+    final todas = [
+      for (final b in cercanas)
+        if ((elegidas.isEmpty || elegidas.contains(b['categoria'])) &&
+            (b['comercio']['nombreComercial'] as String).toLowerCase().contains(
+              q,
+            ))
+          b,
+    ];
+    final pagina = int.parse(uno('page') ?? '0');
+    final tamano = int.parse(uno('size') ?? '20');
+    return _json({
+      'items': todas.skip(pagina * tamano).take(tamano).toList(),
+      'meta': {
+        'page': pagina,
+        'size': tamano,
+        'totalItems': todas.length,
+        'totalPages': (todas.length + tamano - 1) ~/ tamano,
+      },
+      'origenUbicacion': origen,
+      'horaServidor': horaServidor,
+    });
+  }
 }
 
 /// Pedido de Mis rescates con los datos del contrato.
