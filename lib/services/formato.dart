@@ -99,3 +99,20 @@ String? revisarTexto(String texto, int maximo, String vacio) =>
 
 String? revisarLargo(String texto, int maximo) =>
     largo(texto) > maximo ? 'Usa $maximo caracteres como máximo.' : null;
+
+/// "14:05", en hora de Chile y formato de 24 horas.
+String hora(DateTime instante) {
+  final c = horaChile(instante);
+  return '${_dos(c.hour)}:${_dos(c.minute)}';
+}
+
+/// Horario con guion largo, como pide la SRS: "19:00–20:15".
+String ventanaHoraria(DateTime inicio, DateTime fin) =>
+    '${hora(inicio)}–${hora(fin)}';
+
+/// 350 → "350 m"; 1249 → "1,2 km".
+String distancia(int metros) {
+  if (metros < 1000) return '$metros m';
+  final decimas = (metros + 50) ~/ 100;
+  return '${_miles(decimas ~/ 10)},${decimas % 10} km';
+}
