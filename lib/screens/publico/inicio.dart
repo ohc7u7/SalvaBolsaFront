@@ -5,6 +5,7 @@ import '../../app/rutas.dart';
 import '../../app/tema.dart';
 import '../../widgets/iconos.dart';
 import '../../widgets/piezas.dart';
+import 'ilustracion_bolsa.dart';
 
 const _pasos = [
   (
@@ -53,7 +54,10 @@ class Inicio extends StatelessWidget {
               izquierda: 11,
               derecha: 10,
               centrar: true,
-              children: [_presentacion(context, ancho), const _Ilustracion()],
+              children: [
+                _presentacion(context, ancho),
+                const IlustracionBolsa(),
+              ],
             ),
           ),
         ),
@@ -208,20 +212,6 @@ class _Columnas extends StatelessWidget {
       ],
     );
   }
-}
-
-class _Ilustracion extends StatelessWidget {
-  const _Ilustracion();
-  @override
-  Widget build(BuildContext context) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 400),
-      child: Image.asset(
-        'assets/imagenes/bolsa.png',
-        excludeFromSemantics: true,
-      ),
-    ),
-  );
 }
 
 class _Paso extends StatelessWidget {
