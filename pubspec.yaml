@@ -9,6 +9,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  go_router: ^18.1.5
+  http: ^1.6.0
   material_ui: ^1.1.0
 
 dev_dependencies:
@@ -18,3 +24,15 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/imagenes/
+    - assets/fonts/work-sans-LICENSE.txt
+    - assets/fonts/playfair-display-LICENSE.txt
+  fonts:
+    - family: Work Sans
+      fonts:
+        - asset: assets/fonts/work-sans.ttf
+    - family: Playfair Display
+      fonts:
+        - asset: assets/fonts/playfair-display.ttf

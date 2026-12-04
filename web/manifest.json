@@ -3,8 +3,8 @@
     "short_name": "SalvaBolsa",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "background_color": "#1b4332",
+    "theme_color": "#1b4332",
     "description": "Aplicación de SalvaBolsa para web, Android e iOS.",
     "prefer_related_applications": false,
     "icons": [
