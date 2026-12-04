@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../services/cliente.dart';
 import '../screens/publico/inicio.dart';
 import '../services/sesion/sesion.dart';
+import '../widgets/iconos.dart';
 import '../widgets/marco.dart';
+import '../widgets/piezas.dart';
 import 'rutas.dart';
 import 'tema.dart';
 
@@ -69,89 +71,88 @@ class _AplicacionState extends State<Aplicacion> {
       ubicacion: state.uri.path,
       visitas: visitas.cambios,
       cliente: cliente,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Titulo('No encontramos esta página'),
-          const Text('Revisa la dirección o vuelve al inicio.'),
-          TextButton(
-            onPressed: () => context.go('/'),
-            child: const Text('Volver al inicio'),
-          ),
-        ],
+      child: MensajePagina(
+        titulo: 'No encontramos esta página',
+        detalle: 'Revisa la dirección o vuelve al inicio.',
+        icono: Lucide.searchX,
+        children: [Boton('Volver al inicio', alPulsar: () => context.go('/'))],
       ),
     ),
   );
+
   Widget _contenido(BuildContext context, String ruta, GoRouterState state) {
     if (ruta == '/') return const Inicio();
-    final volver = state.uri.queryParameters['volver'];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 64),
-      child: DefaultTextStyle.merge(
-        textAlign: TextAlign.center,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            CircleAvatar(
-              radius: 36,
-              backgroundColor: const Color(0xffdcefe3),
-              child: Icon(
-                ruta == '/entrar'
-                    ? Icons.login
-                    : ruta == '/sin-permiso'
-                    ? Icons.lock_outline
-                    : Icons.construction,
-                size: 32,
-                color: verde,
+    final titulo = paginas[ruta]!;
+    if (ruta == '/sin-permiso') {
+      return MensajePagina(
+        titulo: titulo,
+        detalle: 'Es para otro tipo de cuenta.',
+        icono: Lucide.lock,
+        children: [
+          Boton(
+            sesion.rol == null ? 'Ir al inicio' : 'Ir a mi página',
+            alPulsar: () => context.go(inicioDe(sesion.rol)),
+          ),
+        ],
+      );
+    }
+    if (ruta == '/entrar') {
+      final cuentas = CuentaPrueba.cargar();
+      return MensajePagina(
+        titulo: titulo,
+        detalle: state.uri.queryParameters['volver'] == null
+            ? 'El inicio de sesión todavía no está disponible.'
+            : 'Necesitas entrar con tu cuenta para ver esa página.',
+        icono: Lucide.logIn,
+        children: [
+          // Solo en desarrollo: entra con un acceso de prueba, sin contraseña.
+          if (kDebugMode)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Titulo(
+                    'Cuentas de prueba',
+                    tamano: 20,
+                    nivel: 2,
+                    alineacion: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  if (cuentas.isEmpty)
+                    Text(
+                      'No hay cuentas. Créalas con la herramienta local.',
+                      textAlign: TextAlign.center,
+                      style: letra(color: textoSuave, alto: 1.6),
+                    ),
+                  for (final cuenta in cuentas) ...[
+                    Boton(
+                      cuenta.nombre,
+                      variante: Variante.claro,
+                      ancho: true,
+                      alPulsar: () => sesion.entrar(cuenta.token),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            Titulo(
-              paginas[ruta]!,
-              tamano: (MediaQuery.sizeOf(context).width * .04).clamp(32, 40),
+          if (sesion.vencida)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                'Este acceso ya venció. Crea otros con la herramienta local.',
+                textAlign: TextAlign.center,
+                style: letra(color: rojo, peso: 550),
+              ),
             ),
-            const SizedBox(height: 12),
-            if (ruta == '/sin-permiso') ...[
-              const Text('Es para otro tipo de cuenta.'),
-              TextButton(
-                onPressed: () => context.go(inicioDe(sesion.rol)),
-                child: Text(
-                  sesion.rol == null ? 'Ir al inicio' : 'Ir a mi página',
-                ),
-              ),
-            ] else if (ruta == '/entrar') ...[
-              Text(
-                volver == null
-                    ? 'El inicio de sesión todavía no está disponible.'
-                    : 'Necesitas entrar con tu cuenta para ver esa página.',
-              ),
-              if (sesion.vencida)
-                Semantics(
-                  liveRegion: true,
-                  child: const Text(
-                    'Este acceso ya venció. Crea otros con la herramienta local.',
-                  ),
-                ),
-              if (kDebugMode) ...[
-                const SizedBox(height: 24),
-                const Titulo('Cuentas de prueba', tamano: 24, nivel: 2),
-                if (CuentaPrueba.cargar().isEmpty)
-                  const Text(
-                    'No hay cuentas. Créalas con la herramienta local.',
-                  ),
-                for (final cuenta in CuentaPrueba.cargar())
-                  OutlinedButton(
-                    onPressed: () {
-                      sesion.entrar(cuenta.token);
-                    },
-                    child: Text(cuenta.nombre),
-                  ),
-              ],
-            ] else
-              const Text('Estamos preparando esta sección.'),
-          ],
-        ),
-      ),
+        ],
+      );
+    }
+    return MensajePagina(
+      titulo: titulo,
+      detalle: 'Estamos preparando esta sección.',
+      icono: Lucide.hammer,
     );
   }
 

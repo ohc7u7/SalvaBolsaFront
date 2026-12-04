@@ -29,6 +29,7 @@ flutter:
     - assets/imagenes/
     - assets/fonts/work-sans-LICENSE.txt
     - assets/fonts/playfair-display-LICENSE.txt
+    - assets/fonts/lucide-LICENSE.txt
   fonts:
     - family: Work Sans
       fonts:
@@ -36,3 +37,6 @@ flutter:
     - family: Playfair Display
       fonts:
         - asset: assets/fonts/playfair-display.ttf
+    - family: Lucide
+      fonts:
+        - asset: assets/fonts/lucide.ttf

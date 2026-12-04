@@ -1,25 +1,31 @@
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../services/cliente.dart';
 import '../app/rutas.dart';
 import '../app/tema.dart';
+import '../services/cliente.dart';
+import 'iconos.dart';
+import 'piezas.dart';
 
-const vecinos = [
-  ('Descubre', descubrir, Icons.explore_outlined),
-  ('Mis rescates', '/vecino/rescates', Icons.shopping_bag_outlined),
-  ('Perfil', '/vecino/perfil', Icons.person_outline),
+typedef Opcion = (String, String, IconData);
+
+const vecinos = <Opcion>[
+  ('Descubre', descubrir, Lucide.compass),
+  ('Mis rescates', '/vecino/rescates', Lucide.shoppingBag),
+  ('Perfil', '/vecino/perfil', Lucide.user),
 ];
-const comercios = [
-  ('Resumen', resumen, Icons.dashboard_outlined),
-  ('Productos', '/comercio/productos', Icons.inventory_2_outlined),
-  ('Bolsas', '/comercio/bolsas', Icons.shopping_bag_outlined),
-  ('Saldo', '/comercio/saldo', Icons.account_balance_wallet_outlined),
-  ('Perfil del local', '/comercio/local', Icons.store_outlined),
-  ('Ayuda', '/comercio/ayuda', Icons.help_outline),
+const comercios = <Opcion>[
+  ('Resumen', resumen, Lucide.layoutDashboard),
+  ('Productos', '/comercio/productos', Lucide.package),
+  ('Bolsas', '/comercio/bolsas', Lucide.shoppingBag),
+  ('Saldo', '/comercio/saldo', Lucide.wallet),
+  ('Perfil del local', '/comercio/local', Lucide.store),
+  ('Ayuda', '/comercio/ayuda', Lucide.circleQuestionMark),
 ];
 
+/// Marco de cada página: encabezado, menú, contenido y pie.
+/// El público y el vecino usan la barra superior; el comercio, la lateral.
 class Marco extends StatefulWidget {
   const Marco({
     super.key,
@@ -42,6 +48,8 @@ class _MarcoState extends State<Marco> {
     debugLabel: 'Contenido principal',
     skipTraversal: true,
   );
+  bool mostrarSalto = false;
+
   @override
   void initState() {
     super.initState();
@@ -55,6 +63,7 @@ class _MarcoState extends State<Marco> {
     if (anterior.ubicacion != widget.ubicacion) enfocarPagina();
   }
 
+  // Al cambiar de página, el teclado y el lector comienzan en el contenido.
   void enfocarPagina() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && ModalRoute.isCurrentOf(context) == true) {
@@ -63,7 +72,6 @@ class _MarcoState extends State<Marco> {
     });
   }
 
-  bool mostrarSalto = false;
   @override
   void dispose() {
     widget.visitas.removeListener(enfocarPagina);
@@ -71,333 +79,501 @@ class _MarcoState extends State<Marco> {
     super.dispose();
   }
 
+  bool activo(String destino) =>
+      widget.ruta == destino || widget.ruta.startsWith('$destino/');
+
   @override
   Widget build(BuildContext context) {
-    final ruta = widget.ruta, cliente = widget.cliente;
+    final ruta = widget.ruta;
     final ancho = MediaQuery.sizeOf(context).width;
-    final vecino = ruta.startsWith('/vecino/'),
-        comercio = ruta.startsWith('/comercio/');
-    final lateral = comercio && ancho > 800, inferior = vecino && ancho <= 600;
-    final sesion = cliente.sesion;
-    final marca = TextButton.icon(
-      style: TextButton.styleFrom(padding: EdgeInsets.zero),
-      onPressed: () => context.go('/'),
-      icon: Image.asset(
-        'assets/imagenes/marca.png',
-        width: 36,
-        height: 36,
-        excludeFromSemantics: true,
-      ),
-      label: const Text(
-        'SalvaBolsa',
-        style: TextStyle(
-          fontFamily: 'Playfair Display',
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-        ),
+    final comercio = ruta.startsWith('/comercio/');
+    final vecino = ruta.startsWith('/vecino/');
+    final cuerpo = Focus(
+      focusNode: contenido,
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        child: widget.child,
       ),
     );
-    final acceso = OutlinedButton.icon(
-      style: OutlinedButton.styleFrom(
-        backgroundColor: Colors.white,
-        side: const BorderSide(color: Color(0xffd5d8d1)),
-      ),
-      icon: Icon(sesion.token == null ? Icons.login : Icons.logout, size: 18),
-      onPressed: () {
-        if (sesion.token == null) {
-          context.go('/entrar');
-        } else {
-          sesion.cerrar();
-          context.go('/');
-        }
-      },
-      label: Text(sesion.token == null ? 'Entrar' : 'Salir'),
-    );
-    Widget enlace((String, String, IconData) item) {
-      final activo = ruta == item.$2 || ruta.startsWith('${item.$2}/');
-      final estilo = TextButton.styleFrom(
-        alignment: comercio ? Alignment.centerLeft : Alignment.center,
-        backgroundColor: activo && comercio ? verde : null,
-        foregroundColor: activo && comercio ? Colors.white : verde,
-        padding: EdgeInsets.symmetric(
-          horizontal: inferior ? 4 : 12,
-          vertical: 6,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(comercio ? 12 : 0),
-        ),
-        textStyle: TextStyle(
-          fontFamily: 'Work Sans',
-          fontSize: inferior ? 15 : 16,
-          fontWeight: activo ? FontWeight.w700 : FontWeight.w500,
-        ),
-      );
-      final boton = TextButton(
-        style: estilo,
-        onPressed: () => context.go(item.$2),
-        child: inferior
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(item.$3, size: 20),
-                  Text(item.$1, textAlign: TextAlign.center),
-                ],
-              )
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(item.$3, size: 20),
-                  const SizedBox(width: 8),
-                  Flexible(child: Text(item.$1)),
-                ],
-              ),
-      );
-      return Semantics(
-        selected: activo,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                width: 3,
-                color: activo && vecino ? naranja : Colors.transparent,
-              ),
-            ),
-          ),
-          child: boton,
-        ),
-      );
-    }
-
-    final qr = FilledButton.icon(
-      onPressed: () => context.go('/comercio/validar'),
-      icon: const Icon(Icons.qr_code),
-      label: const Text('Validar QR'),
-    );
-    final salto = SizedBox(
-      width: mostrarSalto ? null : 1,
-      height: mostrarSalto ? null : 1,
-      child: Opacity(
-        opacity: mostrarSalto ? 1 : 0,
-        child: TextButton(
-          onFocusChange: (activo) => setState(() => mostrarSalto = activo),
-          onPressed: () {
-            contenido.requestFocus();
-            final destino = contenido.context;
-            if (destino != null) Scrollable.ensureVisible(destino);
-          },
-          child: const Text('Saltar al contenido'),
-        ),
-      ),
-    );
-    final opciones = <Widget>[
-      if (vecino) ...[
-        if (!inferior)
-          for (final item in vecinos) enlace(item),
-        if (sesion.rol == 'VECINO')
-          _Zona(key: ValueKey(sesion.token), cliente: cliente),
-      ] else ...[
-        TextButton(
-          onPressed: () => context.go(descubrir),
-          child: const Text('Para vecinos'),
-        ),
-        TextButton(
-          onPressed: () => context.go(resumen),
-          child: const Text('Para comercios'),
-        ),
-      ],
-    ];
-    final marcaComercio = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        marca,
-        const Padding(
-          padding: EdgeInsets.only(left: 46),
-          child: Text('Portal del comercio', style: TextStyle(fontSize: 14)),
-        ),
-      ],
-    );
-    final listaComercio = [
-      for (final item in comercios) enlace(item),
-      Align(alignment: Alignment.centerLeft, child: acceso),
-    ];
-    final compacta =
-        ancho <= 900 || MediaQuery.textScalerOf(context).scale(16) > 20;
-    final cabecera = ColoredBox(
-      color: comercio ? arena : crema,
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: comercio ? 20 : 24,
-          vertical: comercio ? 24 : 8,
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1184),
-            child: comercio
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      salto,
-                      marcaComercio,
-                      const SizedBox(height: 20),
-                      Wrap(
-                        runSpacing: 6,
-                        spacing: 6,
-                        children: [
-                          for (final item in comercios)
-                            SizedBox(
-                              width: (ancho - 46) / 2,
-                              child: enlace(item),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      Align(alignment: Alignment.centerLeft, child: acceso),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      salto,
-                      OverflowBar(
-                        alignment: MainAxisAlignment.spaceBetween,
-                        overflowAlignment: OverflowBarAlignment.end,
-                        children: [
-                          marca,
-                          if (!compacta)
-                            Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [...opciones, acceso],
-                            )
-                          else
-                            acceso,
-                        ],
-                      ),
-                      if (compacta && opciones.isNotEmpty)
-                        Wrap(children: opciones),
-                    ],
-                  ),
-          ),
-        ),
-      ),
-    );
-    final lateralComercio = ColoredBox(
-      color: arena,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            salto,
-            marcaComercio,
-            const SizedBox(height: 16),
-            qr,
-            const SizedBox(height: 16),
-            Expanded(child: ListView(children: listaComercio)),
-          ],
-        ),
-      ),
-    );
-    final cuerpo = CustomScrollView(
-      key: ValueKey(ruta),
-      slivers: [
-        if (!lateral) SliverToBoxAdapter(child: cabecera),
-        SliverToBoxAdapter(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: ruta == '/' ? double.infinity : 1232,
-              ),
-              child: Container(
-                width: double.infinity,
-                padding: EdgeInsets.symmetric(
-                  horizontal: ruta == '/'
-                      ? 0
-                      : comercio && lateral
-                      ? 40
-                      : 24,
-                  vertical: ruta == '/' ? 0 : 40,
-                ),
-                child: Focus(
-                  focusNode: contenido,
-                  child: Semantics(
-                    container: true,
-                    explicitChildNodes: true,
-                    child: widget.child,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (!comercio)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                width: double.infinity,
-                color: arena,
-                padding: const EdgeInsets.all(16),
-                child: Wrap(
-                  spacing: 20,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    const Text('SalvaBolsa · Temuco y Padre Las Casas'),
-                    TextButton(
-                      onPressed: () => context.go('/ayuda'),
-                      child: const Text('Ayuda'),
-                    ),
-                    if (kDebugMode) _Conexion(cliente: cliente),
-                  ],
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
+    final barraVecino = vecino && ancho <= 600;
+    final qrAbajo = comercio && ancho <= 800;
     final titulo = ruta == '/'
         ? 'Rescata comida de tu barrio'
         : paginas[ruta] ?? 'Página no encontrada';
     return Title(
       title: '$titulo · SalvaBolsa',
-      color: verde,
+      color: verdeOscuro,
       child: Scaffold(
         body: SafeArea(
-          child: lateral
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(width: 264, child: lateralComercio),
-                    Expanded(child: cuerpo),
-                  ],
-                )
-              : cuerpo,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: comercio
+                    ? _comercio(context, ancho, cuerpo)
+                    : _general(context, ancho, cuerpo),
+              ),
+              if (qrAbajo)
+                Positioned(left: 24, right: 24, bottom: 16, child: _qr()),
+              _salto(),
+            ],
+          ),
         ),
-        bottomNavigationBar: inferior
-            ? SafeArea(
-                child: Wrap(
-                  alignment: WrapAlignment.spaceAround,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    for (final item in vecinos)
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minWidth: ancho / 3,
-                          minHeight: 72,
-                        ),
-                        child: enlace(item),
+        bottomNavigationBar: barraVecino ? _barraInferior(context) : null,
+      ),
+    );
+  }
+
+  // Enlace oculto que aparece al llegar con Tab y salta el menú. Conserva
+  // siempre la misma forma para no perder el foco al mostrarse.
+  Widget _salto() => Positioned(
+    left: mostrarSalto ? 16 : 0,
+    top: mostrarSalto ? 16 : 0,
+    width: mostrarSalto ? null : 1,
+    height: mostrarSalto ? null : 1,
+    child: Opacity(
+      opacity: mostrarSalto ? 1 : 0,
+      child: TextButton(
+        style: estiloBoton(fondo: Colors.white, linea: borde, alto: 44),
+        onFocusChange: (enfocado) => setState(() => mostrarSalto = enfocado),
+        onPressed: () {
+          contenido.requestFocus();
+          final destino = contenido.context;
+          if (destino != null) Scrollable.ensureVisible(destino);
+        },
+        child: const Text('Saltar al contenido'),
+      ),
+    ),
+  );
+
+  Widget _acceso() {
+    final sesion = widget.cliente.sesion;
+    final dentro = sesion.token != null;
+    return TextButton(
+      style: estiloBoton(
+        fondo: Colors.white,
+        fondoEncima: arena,
+        linea: borde,
+        alto: 44,
+        peso: 600,
+        relleno: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      ),
+      onPressed: () {
+        if (dentro) {
+          sesion.cerrar();
+          context.go('/');
+        } else {
+          context.go('/entrar');
+        }
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(dentro ? Lucide.logOut : Lucide.logIn, size: 18),
+          const SizedBox(width: 8),
+          Text(dentro ? 'Salir' : 'Entrar'),
+        ],
+      ),
+    );
+  }
+
+  Widget _qr() => Boton(
+    'Validar QR',
+    icono: Lucide.qrCode,
+    ancho: true,
+    alPulsar: () => context.go('/comercio/validar'),
+  );
+
+  // ---------- Público y vecino ----------
+
+  Widget _general(BuildContext context, double ancho, Widget cuerpo) {
+    final ruta = widget.ruta;
+    final vecino = ruta.startsWith('/vecino/');
+    final sesion = widget.cliente.sesion;
+    final angosto = ancho <= 900, telefono = ancho <= 600;
+    Widget? zona(double maximo, {bool separada = false}) =>
+        vecino && sesion.rol == 'VECINO'
+        ? _Zona(
+            key: ValueKey(sesion.token),
+            cliente: widget.cliente,
+            maximo: maximo,
+            separada: separada,
+          )
+        : null;
+    final menu = vecino
+        ? [
+            for (final item in vecinos)
+              _enlaceVecino(item, alto: angosto ? 52 : 72),
+          ]
+        : [
+            _enlacePublico('Para vecinos', descubrir),
+            _enlacePublico('Para comercios', resumen),
+          ];
+    final espacio = vecino ? 24.0 : 8.0;
+    final Widget primeraLinea;
+    if (!angosto) {
+      final zonaAncha = zona(284, separada: true);
+      primeraLinea = Row(
+        children: [
+          const Logo(),
+          const SizedBox(width: 24),
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                for (final (i, enlace) in menu.indexed) ...[
+                  if (i > 0) SizedBox(width: espacio),
+                  enlace,
+                ],
+                if (zonaAncha != null) ...[
+                  const SizedBox(width: 24),
+                  Flexible(child: zonaAncha),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 24),
+          _acceso(),
+        ],
+      );
+    } else {
+      final zonaMedia = telefono ? null : zona(260);
+      primeraLinea = Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 24,
+        runSpacing: 8,
+        children: [
+          const Logo(),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (zonaMedia != null) ...[zonaMedia, const SizedBox(width: 24)],
+              _acceso(),
+            ],
+          ),
+        ],
+      );
+    }
+    final zonaTelefono = telefono ? zona(ancho - 48) : null;
+    final cabecera = DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: borde)),
+      ),
+      child: Contenedor(
+        child: Padding(
+          padding: EdgeInsets.only(top: angosto ? 14 : 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: angosto ? 44 : 72),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(width: double.infinity, child: primeraLinea),
+                ),
+              ),
+              if (zonaTelefono != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 12),
+                  child: zonaTelefono,
+                ),
+              if (angosto && !(vecino && telefono))
+                Wrap(spacing: espacio, children: menu),
+            ],
+          ),
+        ),
+      ),
+    );
+    final Widget pagina;
+    if (ruta == '/') {
+      pagina = cuerpo;
+    } else if (vecino) {
+      pagina = Padding(
+        padding: const EdgeInsets.only(top: 40, bottom: 64),
+        child: Contenedor(child: cuerpo),
+      );
+    } else {
+      pagina = Contenedor(child: cuerpo);
+    }
+    return CustomScrollView(
+      key: ValueKey(ruta),
+      slivers: [
+        SliverToBoxAdapter(child: cabecera),
+        SliverToBoxAdapter(child: pagina),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Align(alignment: Alignment.bottomCenter, child: _pie()),
+        ),
+      ],
+    );
+  }
+
+  Widget _enlacePublico(String etiqueta, String destino) => TextButton(
+    style: estiloBoton(
+      fondoEncima: arena,
+      color: texto,
+      alto: 44,
+      peso: 550,
+      relleno: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    ),
+    onPressed: () => context.go(destino),
+    child: Text(etiqueta),
+  );
+
+  Widget _enlaceVecino(Opcion item, {double alto = 72, bool abajo = false}) {
+    final esActivo = activo(item.$2);
+    final etiqueta = Text(item.$1, textAlign: TextAlign.center);
+    final boton = TextButton(
+      style: estiloBoton(
+        color: esActivo ? verdeOscuro : textoSuave,
+        colorEncima: verdeOscuro,
+        peso: esActivo ? 650 : 400,
+        tamano: abajo ? 15 : 16,
+        alto: alto,
+        radioBorde: 0,
+        relleno: abajo
+            ? const EdgeInsets.symmetric(horizontal: 4, vertical: 6)
+            // El borde naranja de 3 px se pinta dentro del botón, abajo.
+            : const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+      ),
+      onPressed: () => context.go(item.$2),
+      child: abajo
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(item.$3, size: 18),
+                const SizedBox(height: 2),
+                etiqueta,
+              ],
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(item.$3, size: 18),
+                const SizedBox(width: 8),
+                Flexible(child: etiqueta),
+              ],
+            ),
+    );
+    return Semantics(
+      selected: esActivo,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              width: 3,
+              color: esActivo ? naranja : Colors.transparent,
+            ),
+          ),
+        ),
+        child: boton,
+      ),
+    );
+  }
+
+  // En teléfonos el menú del vecino queda fijo abajo. Si una palabra no cabe
+  // en su tercio (letra muy grande), las opciones bajan a otra línea.
+  Widget _barraInferior(BuildContext context) {
+    final ancho = MediaQuery.sizeOf(context).width;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: borde)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Wrap(
+          alignment: WrapAlignment.spaceAround,
+          children: [
+            for (final item in vecinos)
+              ConstrainedBox(
+                constraints: BoxConstraints(minWidth: ancho / 3),
+                child: _enlaceVecino(item, alto: 72, abajo: true),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pie() => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: arena,
+      border: Border(top: BorderSide(color: borde)),
+    ),
+    child: Contenedor(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 28),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 24,
+          runSpacing: 8,
+          children: [
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'SalvaBolsa',
+                    style: letra(tamano: 15, peso: 700, color: verdeOscuro),
+                  ),
+                  const TextSpan(text: ' · Temuco y Padre Las Casas'),
+                ],
+              ),
+              style: letra(tamano: 15, color: textoSuave, alto: 1.6),
+            ),
+            TextButton(
+              style: estiloBoton(
+                color: textoSuave,
+                colorEncima: verdeOscuro,
+                peso: 400,
+                tamano: 15,
+                alto: 44,
+                relleno: EdgeInsets.zero,
+                radioBorde: 4,
+              ),
+              onPressed: () => context.go('/ayuda'),
+              child: const Text(
+                'Ayuda',
+                style: TextStyle(decoration: TextDecoration.underline),
+              ),
+            ),
+            if (kDebugMode) _Conexion(cliente: widget.cliente),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  // ---------- Comercio ----------
+
+  Widget _comercio(BuildContext context, double ancho, Widget cuerpo) {
+    final marca = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Logo(),
+        Padding(
+          padding: const EdgeInsets.only(left: 46, top: 4),
+          child: Text(
+            'Portal del comercio',
+            style: letra(tamano: 14, color: textoSuave),
+          ),
+        ),
+      ],
+    );
+    if (ancho > 800) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            width: 264,
+            decoration: const BoxDecoration(
+              color: arena,
+              border: Border(right: BorderSide(color: borde)),
+            ),
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              children: [
+                marca,
+                const SizedBox(height: 28),
+                _qr(),
+                const SizedBox(height: 20),
+                for (final item in comercios) ...[
+                  _enlaceComercio(item),
+                  const SizedBox(height: 6),
+                ],
+                const SizedBox(height: 18),
+                Align(alignment: Alignment.centerLeft, child: _acceso()),
+              ],
+            ),
+          ),
+          Expanded(
+            child: CustomScrollView(
+              key: ValueKey(widget.ruta),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: anchoPagina),
+                      child: Padding(
+                        padding: const EdgeInsets.all(40),
+                        child: cuerpo,
                       ),
-                  ],
+                    ),
+                  ),
                 ),
-              )
-            : comercio && !lateral
-            ? SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                  child: qr,
-                ),
-              )
-            : null,
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+    final cabecera = Container(
+      decoration: const BoxDecoration(
+        color: arena,
+        border: Border(bottom: BorderSide(color: borde)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          marca,
+          const SizedBox(height: 20),
+          LayoutBuilder(
+            builder: (_, medidas) {
+              final columna = (medidas.maxWidth - 6) / 2;
+              return Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final item in comercios)
+                    SizedBox(width: columna, child: _enlaceComercio(item)),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 20),
+          Align(alignment: Alignment.centerLeft, child: _acceso()),
+        ],
+      ),
+    );
+    return CustomScrollView(
+      key: ValueKey(widget.ruta),
+      slivers: [
+        SliverToBoxAdapter(child: cabecera),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 32, 24, 112),
+            child: cuerpo,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _enlaceComercio(Opcion item) {
+    final esActivo = activo(item.$2);
+    return Semantics(
+      selected: esActivo,
+      child: TextButton(
+        style: estiloBoton(
+          fondo: esActivo ? verdeOscuro : null,
+          fondoEncima: esActivo ? verdeOscuro : Colors.white,
+          color: esActivo ? Colors.white : texto,
+          peso: esActivo ? 600 : 400,
+          alineacion: Alignment.centerLeft,
+          relleno: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        ),
+        onPressed: () => context.go(item.$2),
+        child: Row(
+          children: [
+            Icon(item.$3, size: 20),
+            const SizedBox(width: 12),
+            Flexible(child: Text(item.$1)),
+          ],
+        ),
       ),
     );
   }
@@ -410,6 +586,7 @@ class _Conexion extends StatefulWidget {
   State<_Conexion> createState() => _ConexionState();
 }
 
+// Ayuda para desarrollo: muestra si el backend responde.
 class _ConexionState extends State<_Conexion> {
   late final estado =
       Cliente(
@@ -427,14 +604,25 @@ class _ConexionState extends State<_Conexion> {
     future: estado,
     builder: (_, s) => Semantics(
       liveRegion: true,
-      child: Text(s.data ?? 'Comprobando el backend…'),
+      child: Text(
+        s.data ?? 'Comprobando el backend…',
+        style: letra(tamano: 15, color: textoSuave),
+      ),
     ),
   );
 }
 
+/// Comuna o barrio donde busca el vecino. Solo informa: se edita en Perfil.
 class _Zona extends StatefulWidget {
-  const _Zona({super.key, required this.cliente});
+  const _Zona({
+    super.key,
+    required this.cliente,
+    required this.maximo,
+    this.separada = false,
+  });
   final Cliente cliente;
+  final double maximo;
+  final bool separada;
   @override
   State<_Zona> createState() => _ZonaState();
 }
@@ -445,8 +633,9 @@ class _ZonaState extends State<_Zona> {
   Widget build(BuildContext context) => FutureBuilder(
     future: perfil,
     builder: (_, s) {
+      final estilo = letra(tamano: 15, color: textoSuave);
       if (s.hasError) {
-        return const Text('No se pudo cargar la zona de búsqueda.');
+        return Text('No se pudo cargar la zona de búsqueda.', style: estilo);
       }
       if (s.data is! Map) return const SizedBox.shrink();
       final p = s.data as Map;
@@ -458,7 +647,34 @@ class _ZonaState extends State<_Zona> {
         p['barrio'],
         comuna,
       ].whereType<String>().where((s) => s.trim().isNotEmpty).join(', ');
-      return Text(texto, semanticsLabel: 'Zona de búsqueda: $texto');
+      final fila = ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: widget.maximo),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Lucide.mapPin, size: 18, color: textoSuave),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                texto,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                semanticsLabel: 'Zona de búsqueda: $texto',
+                style: estilo,
+              ),
+            ),
+          ],
+        ),
+      );
+      if (!widget.separada) return fila;
+      // Junto al menú, una línea la separa de las opciones que sí se pulsan.
+      return Container(
+        padding: const EdgeInsets.only(left: 24),
+        decoration: const BoxDecoration(
+          border: Border(left: BorderSide(color: borde)),
+        ),
+        child: fila,
+      );
     },
   );
 }
