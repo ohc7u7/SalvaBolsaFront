@@ -1,264 +1,353 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../app/rutas.dart';
 import '../../app/tema.dart';
+import '../../widgets/iconos.dart';
+import '../../widgets/piezas.dart';
 
+const _pasos = [
+  (
+    'Elige una bolsa',
+    'Mira las bolsas disponibles en comercios de tu comuna.',
+    Lucide.shoppingBag,
+  ),
+  (
+    'Resérvala y paga',
+    'Tienes hasta 10 minutos para pagar. Luego recibes un QR y un código de 6 dígitos.',
+    Lucide.qrCode,
+  ),
+  (
+    'Retírala en el local',
+    'Ve en el horario indicado y muestra tu código.',
+    Lucide.mapPin,
+  ),
+];
+
+// Reglas del contrato que el vecino debe conocer antes de comprar.
+const _reglas = [
+  (
+    'El contenido es sorpresa',
+    'Antes de pagar verás el valor mínimo garantizado y los alérgenos.',
+  ),
+  ('La compra no se cancela', 'Una vez pagada, no se puede anular.'),
+  ('Si no alcanzas a retirar', 'Se te devuelve el 30 % de lo que pagaste.'),
+];
+
+/// Portada pública.
 class Inicio extends StatelessWidget {
   const Inicio({super.key});
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, medidas) {
-      final ancho = MediaQuery.sizeOf(context).width > 800;
-      Widget seccion(
-        Widget child, {
-        Color color = crema,
-        double vertical = 0,
-      }) => ColoredBox(
-        color: color,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 24, vertical: vertical),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1184),
-              child: SizedBox(width: double.infinity, child: child),
+  Widget build(BuildContext context) {
+    final ancho = MediaQuery.sizeOf(context).width;
+    final columnas = ancho > 800;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Contenedor(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 56, bottom: 64),
+            child: _Columnas(
+              activas: columnas,
+              espacio: 48,
+              izquierda: 11,
+              derecha: 10,
+              centrar: true,
+              children: [_presentacion(context, ancho), const _Ilustracion()],
             ),
           ),
         ),
-      );
-      final tamano = (MediaQuery.sizeOf(context).width * .05).clamp(40.0, 64.0);
-      final texto = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Wrap(
-            spacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Icon(
-                Icons.location_on_outlined,
-                size: 18,
-                color: Color(0xff7a4d00),
-              ),
-              Text(
-                'Temuco y Padre Las Casas',
-                style: TextStyle(
-                  color: Color(0xff7a4d00),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: tamano * 7.5),
-            child: Titulo(
-              'Comida buena, a mitad de precio o menos.',
-              tamano: tamano,
-            ),
-          ),
-          const SizedBox(height: 24),
-          const Text(
-            'Los comercios de tu barrio arman bolsas sorpresa con lo que no alcanzaron a vender. Tú pagas menos y esa comida no se pierde.',
-            style: TextStyle(fontSize: 19, color: Color(0xff55605a)),
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: () => context.go('/vecino/descubrir'),
-            child: const Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text('Descubrir bolsas'),
-                Icon(Icons.arrow_forward, size: 20),
-              ],
-            ),
-          ),
-        ],
-      );
-      final imagen = Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Image.asset(
-            'assets/imagenes/bolsa.png',
-            height: ancho ? 460 : null,
-            excludeFromSemantics: true,
-          ),
-        ),
-      );
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          seccion(
-            ancho
-                ? Row(
-                    children: [
-                      Expanded(flex: 11, child: texto),
-                      const SizedBox(width: 48),
-                      Expanded(flex: 10, child: imagen),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [texto, const SizedBox(height: 48), imagen],
-                  ),
-            vertical: 56,
-          ),
-          seccion(
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Titulo('Así funciona', nivel: 2, tamano: 32),
-                const SizedBox(height: 16),
-                _Grupo(
-                  ancho: ancho,
-                  pasos: true,
-                  datos: const [
-                    (
-                      'Elige una bolsa',
-                      'Mira las bolsas disponibles en comercios de tu comuna.',
-                    ),
-                    (
-                      'Resérvala y paga',
-                      'Tienes hasta 10 minutos para pagar. Luego recibes un QR y un código de 6 dígitos.',
-                    ),
-                    (
-                      'Retírala en el local',
-                      'Ve en el horario indicado y muestra tu código.',
-                    ),
-                  ],
-                ),
-              ],
-            ),
+        Container(
+          decoration: const BoxDecoration(
             color: arena,
-            vertical: 64,
+            border: Border.symmetric(horizontal: BorderSide(color: borde)),
           ),
-          seccion(
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          padding: const EdgeInsets.symmetric(vertical: 64),
+          child: Contenedor(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Titulo('Antes de comprar', nivel: 2, tamano: 32),
-                const SizedBox(height: 16),
-                _Grupo(
-                  ancho: ancho,
-                  datos: const [
-                    (
-                      'El contenido es sorpresa',
-                      'Antes de pagar verás el valor mínimo garantizado y los alérgenos.',
-                    ),
-                    (
-                      'La compra no se cancela',
-                      'Una vez pagada, no se puede anular.',
-                    ),
-                    (
-                      'Si no alcanzas a retirar',
-                      'Se te devuelve el 30 % de lo que pagaste.',
-                    ),
+                const Titulo('Así funciona', tamano: 32, nivel: 2),
+                const SizedBox(height: 32),
+                _Columnas(
+                  activas: columnas,
+                  espacio: 40,
+                  children: [
+                    for (final (i, (titulo, detalle, icono)) in _pasos.indexed)
+                      _Paso(
+                        numero: i + 1,
+                        titulo: titulo,
+                        detalle: detalle,
+                        icono: icono,
+                      ),
                   ],
                 ),
               ],
             ),
-            vertical: 64,
           ),
-          seccion(
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: verde,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: DefaultTextStyle(
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontFamily: 'Work Sans',
-                  fontSize: 17,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        Contenedor(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 64),
+            child: _Columnas(
+              activas: columnas,
+              espacio: columnas ? 48 : 24,
+              izquierda: 1,
+              derecha: 2,
+              children: [
+                const Titulo('Antes de comprar', tamano: 32, nivel: 2),
+                Column(
                   children: [
-                    const Titulo(
-                      '¿Tienes un comercio?',
-                      nivel: 2,
-                      tamano: 26,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Vende lo que te quedó del día, sin pagar comisión.',
-                    ),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: verde,
+                    for (final (i, (titulo, detalle)) in _reglas.indexed)
+                      _Regla(
+                        titulo: titulo,
+                        detalle: detalle,
+                        primera: i == 0,
+                        columnas: columnas,
                       ),
-                      onPressed: () => context.go('/comercio/resumen'),
-                      child: const Text('Ver portal del comercio'),
-                    ),
                   ],
                 ),
-              ),
+              ],
             ),
           ),
-          const SizedBox(height: 64),
+        ),
+        Contenedor(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 64),
+            child: _Comercios(columnas: columnas),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _presentacion(BuildContext context, double ancho) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Lucide.mapPin, size: 18, color: cafe),
+          const SizedBox(width: 8),
+          Text(
+            'Temuco y Padre Las Casas',
+            style: letra(color: cafe, peso: 600),
+          ),
         ],
-      );
-    },
+      ),
+      const SizedBox(height: 24),
+      // Ancho limitado para cortar en tres líneas parejas, como la web anterior.
+      ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: (ancho * .05).clamp(40.0, 64.0) * 7.4,
+        ),
+        child: Titulo(
+          'Comida buena, a mitad de precio o menos.',
+          tamano: (ancho * .05).clamp(40.0, 64.0),
+          alto: 1.08,
+        ),
+      ),
+      const SizedBox(height: 24),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 544),
+        child: Text(
+          'Los comercios de tu barrio arman bolsas sorpresa con lo que no '
+          'alcanzaron a vender. Tú pagas menos y esa comida no se pierde.',
+          style: letra(tamano: 19, color: textoSuave, alto: 1.6),
+        ),
+      ),
+      const SizedBox(height: 24),
+      Boton(
+        'Descubrir bolsas',
+        iconoFinal: Lucide.arrowRight,
+        alPulsar: () => context.go(descubrir),
+      ),
+    ],
   );
 }
 
-class _Grupo extends StatelessWidget {
-  const _Grupo({required this.ancho, required this.datos, this.pasos = false});
-  final bool pasos;
-  final bool ancho;
-  final List<(String, String)> datos;
+/// Dos o tres columnas en pantallas anchas; una sola en las angostas.
+class _Columnas extends StatelessWidget {
+  const _Columnas({
+    required this.activas,
+    required this.espacio,
+    required this.children,
+    this.izquierda = 1,
+    this.derecha = 1,
+    this.centrar = false,
+  });
+  final bool activas, centrar;
+  final double espacio;
+  final int izquierda, derecha;
+  final List<Widget> children;
   @override
   Widget build(BuildContext context) {
-    final bloques = [
-      for (final (i, (titulo, detalle)) in datos.indexed)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (pasos) ...[
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: const Color(0xff1b4332),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    [
-                      Icons.shopping_bag_outlined,
-                      Icons.qr_code,
-                      Icons.location_on_outlined,
-                    ][i],
-                    color: naranja,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Titulo('${i + 1}. $titulo', tamano: 22, nivel: 3),
-              ] else
-                Text(
-                  titulo,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              const SizedBox(height: 6),
-              Text(detalle),
-            ],
+    if (!activas) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, hijo) in children.indexed) ...[
+            if (i > 0) SizedBox(height: espacio),
+            hijo,
+          ],
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: centrar
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
+      children: [
+        for (final (i, hijo) in children.indexed) ...[
+          if (i > 0) SizedBox(width: espacio),
+          Expanded(
+            flex: children.length == 2 ? (i == 0 ? izquierda : derecha) : 1,
+            child: hijo,
           ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Ilustracion extends StatelessWidget {
+  const _Ilustracion();
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 400),
+      child: Image.asset(
+        'assets/imagenes/bolsa.png',
+        excludeFromSemantics: true,
+      ),
+    ),
+  );
+}
+
+class _Paso extends StatelessWidget {
+  const _Paso({
+    required this.numero,
+    required this.titulo,
+    required this.detalle,
+    required this.icono,
+  });
+  final int numero;
+  final String titulo, detalle;
+  final IconData icono;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          color: verde,
+          borderRadius: BorderRadius.circular(radio),
         ),
-    ];
-    return ColoredBox(
-      color: pasos ? arena : crema,
-      child: ancho && pasos
+        child: Icon(icono, size: 26, color: naranja),
+      ),
+      const SizedBox(height: 16),
+      Titulo('$numero. $titulo', tamano: 22, nivel: 3),
+      const SizedBox(height: 8),
+      Text(detalle, style: letra(color: textoSuave, alto: 1.6)),
+    ],
+  );
+}
+
+class _Regla extends StatelessWidget {
+  const _Regla({
+    required this.titulo,
+    required this.detalle,
+    required this.primera,
+    required this.columnas,
+  });
+  final String titulo, detalle;
+  final bool primera, columnas;
+  @override
+  Widget build(BuildContext context) {
+    final nombre = Text(titulo, style: letra(peso: 650, alto: 1.6));
+    final texto = Text(detalle, style: letra(color: textoSuave, alto: 1.6));
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.only(top: primera ? 0 : 18, bottom: 18),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: borde)),
+      ),
+      child: columnas
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [for (final bloque in bloques) Expanded(child: bloque)],
+              children: [
+                Expanded(flex: 10, child: nombre),
+                const SizedBox(width: 24),
+                Expanded(flex: 14, child: texto),
+              ],
             )
           : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: bloques,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [nombre, const SizedBox(height: 4), texto],
+            ),
+    );
+  }
+}
+
+class _Comercios extends StatelessWidget {
+  const _Comercios({required this.columnas});
+  final bool columnas;
+  @override
+  Widget build(BuildContext context) {
+    final partes = [
+      const Icon(Lucide.store, size: 40, color: naranja),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Titulo(
+            '¿Tienes un comercio?',
+            tamano: 26,
+            nivel: 2,
+            color: Colors.white,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Vende lo que te quedó del día, sin pagar comisión.',
+            style: letra(color: verdeSuave, alto: 1.6),
+          ),
+        ],
+      ),
+      Boton(
+        'Ver portal del comercio',
+        variante: Variante.claro,
+        alPulsar: () => context.go(resumen),
+      ),
+    ];
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: columnas ? 40 : 24,
+        vertical: columnas ? 36 : 28,
+      ),
+      decoration: BoxDecoration(
+        color: verdeOscuro,
+        borderRadius: BorderRadius.circular(radioGrande),
+      ),
+      child: columnas
+          ? Row(
+              children: [
+                partes[0],
+                const SizedBox(width: 24),
+                Expanded(child: partes[1]),
+                const SizedBox(width: 24),
+                partes[2],
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                partes[0],
+                const SizedBox(height: 24),
+                partes[1],
+                const SizedBox(height: 24),
+                partes[2],
+              ],
             ),
     );
   }
