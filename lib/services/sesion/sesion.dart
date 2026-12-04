@@ -26,13 +26,6 @@ class Sesion extends ChangeNotifier {
   }
   String? token, rol;
   bool vencida = false;
-  bool _pedirIngreso = false;
-  bool consumirSolicitudDeIngreso() {
-    final pendiente = _pedirIngreso;
-    _pedirIngreso = false;
-    return pendiente;
-  }
-
   Timer? _alarma;
 
   bool entrar(String acceso) {
@@ -69,7 +62,6 @@ class Sesion extends ChangeNotifier {
     _alarma?.cancel();
     token = rol = null;
     vencida = vencio;
-    _pedirIngreso = vencio;
     guardarAcceso(null);
     notifyListeners();
   }

@@ -27,7 +27,6 @@ class _AplicacionState extends State<Aplicacion> {
     refreshListenable: sesion,
     redirect: (context, state) {
       final ruta = state.matchedLocation;
-      if (ruta == '/entrar') sesion.consumirSolicitudDeIngreso();
       if (state.error != null) return null;
       if (ruta == '/entrar' && sesion.rol != null) {
         return despuesDeEntrar(
@@ -36,12 +35,6 @@ class _AplicacionState extends State<Aplicacion> {
         );
       }
       final requerido = rolNecesario(ruta);
-      if (ruta != '/entrar' && sesion.consumirSolicitudDeIngreso()) {
-        return Uri(
-          path: '/entrar',
-          queryParameters: {'volver': state.uri.toString()},
-        ).toString();
-      }
       if (requerido == null || requerido == sesion.rol) return null;
       if (sesion.rol == null) {
         return Uri(
