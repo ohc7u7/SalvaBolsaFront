@@ -243,10 +243,14 @@ class CampoTexto extends StatelessWidget {
     this.soloLectura = false,
     this.teclado,
     this.autocompletar,
+    this.pista,
     this.alCambiar,
     this.alEnviar,
   });
   final TextEditingController controlador;
+
+  /// Texto gris que se ve mientras el campo está vacío.
+  final String? pista;
   final FocusNode? foco;
   final bool invalido, corto, soloLectura;
   final int lineas;
@@ -275,6 +279,8 @@ class CampoTexto extends StatelessWidget {
       cursorColor: verdeOscuro,
       decoration: InputDecoration(
         isDense: true,
+        hintText: pista,
+        hintStyle: letra(color: textoSuave, alto: 1.5),
         filled: true,
         fillColor: soloLectura ? arena : Colors.white,
         contentPadding: const EdgeInsets.symmetric(
@@ -299,7 +305,7 @@ class CampoTexto extends StatelessWidget {
   }
 }
 
-/// Lista desplegable (comuna, minutos) con el mismo aspecto.
+/// Lista desplegable (comuna, minutos, producto) con el mismo aspecto.
 class CampoLista<T> extends StatelessWidget {
   const CampoLista({
     super.key,
@@ -308,8 +314,14 @@ class CampoLista<T> extends StatelessWidget {
     required this.alCambiar,
     this.foco,
     this.invalido = false,
+    this.corto = true,
+    this.pista,
   });
-  final T valor;
+
+  /// Null si todavía no se elige nada: se ve la pista.
+  final T? valor;
+  final bool corto;
+  final String? pista;
   final Map<T, String> opciones;
   final ValueChanged<T> alCambiar;
   final FocusNode? foco;
@@ -318,9 +330,12 @@ class CampoLista<T> extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerLeft,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 260),
+      constraints: BoxConstraints(maxWidth: corto ? 260 : double.infinity),
       child: DropdownButtonFormField<T>(
         initialValue: valor,
+        hint: pista == null
+            ? null
+            : Text(pista!, style: letra(color: texto, alto: 1.5)),
         focusNode: foco,
         isExpanded: true,
         icon: const Icon(Lucide.chevronDown, size: 20, color: verdeOscuro),

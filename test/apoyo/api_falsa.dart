@@ -6,6 +6,10 @@ import 'package:http/testing.dart';
 /// Backend en memoria con las reglas del contrato que usa M4.
 class ApiFalsa {
   final plantillas = <String, Map<String, dynamic>>{};
+
+  /// Borradores de "Crear una bolsa similar" por publicación. "ajena" es de
+  /// otro comercio e "invalido" no es un id válido.
+  final similares = <String, Map<String, dynamic>>{};
   final perfiles = <String, Map<String, dynamic>>{
     'VECINO': {
       'usuarioId': 'v1',
@@ -66,6 +70,22 @@ class ApiFalsa {
     }
     if (ruta == '/vecinos/me/metricas') {
       return _json({'bolsasRescatadas': 7, 'ahorroAcumulado': 15990});
+    }
+
+    final similar = RegExp(r'^/comercios/me/publicaciones/([^/]+)/similar$')
+        .firstMatch(ruta);
+    if (similar != null) {
+      final id = similar[1]!;
+      if (id == 'invalido') {
+        return _error(400, 'VALIDACION_ESQUEMA', 'Id inválido.');
+      }
+      if (id == 'ajena') {
+        return _error(403, 'RECURSO_AJENO', 'Es de otro comercio.');
+      }
+      final b = similares[id];
+      return b == null
+          ? _error(404, 'RECURSO_NO_ENCONTRADO', 'No existe.')
+          : _json(b);
     }
 
     const base = '/comercios/me/plantillas';
