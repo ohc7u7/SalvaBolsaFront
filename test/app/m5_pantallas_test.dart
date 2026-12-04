@@ -9,8 +9,10 @@ import 'm4_pantallas_test.dart' show abrir, ir, pulsar;
 const rutaPedidos = '/vecinos/me/pedidos';
 
 /// Filtros de la última consulta de pedidos.
-Map<String, String> consulta(ApiFalsa api) =>
-    api.pedidos.lastWhere((r) => r.url.path == rutaPedidos).url.queryParameters;
+Map<String, String> consulta(ApiFalsa api) => api.pedidos
+    .lastWhere((r) => r.url.path.replaceFirst('/api/v1', '') == rutaPedidos)
+    .url
+    .queryParameters;
 
 Map<String, dynamic> reembolso(String motivo, int monto, String estado) => {
   'reembolsoId': 'r$monto',
