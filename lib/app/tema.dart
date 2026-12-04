@@ -29,6 +29,8 @@ TextStyle letra({
   fontSize: tamano,
   fontWeight: FontWeight.values[(peso / 100).round().clamp(1, 9) - 1],
   fontVariations: [FontVariation.weight(peso)],
+  // Playfair trae números de estilo antiguo; la web anterior los alineaba.
+  fontFeatures: titulo ? const [FontFeature.liningFigures()] : null,
   letterSpacing: 0,
   height: alto,
   color: color,
@@ -53,6 +55,7 @@ ButtonStyle estiloBoton({
     vertical: 12,
   ),
   AlignmentGeometry alineacion = Alignment.center,
+  TextDecoration? decoracion,
 }) {
   T segun<T>(Set<WidgetState> s, T normal, T? encima) =>
       s.contains(WidgetState.hovered) && encima != null ? encima : normal;
@@ -81,7 +84,7 @@ ButtonStyle estiloBoton({
       RoundedRectangleBorder(borderRadius: BorderRadius.circular(radioBorde)),
     ),
     textStyle: WidgetStatePropertyAll(
-      letra(tamano: tamano, peso: peso, alto: 1.4),
+      letra(tamano: tamano, peso: peso, alto: 1.4, decoracion: decoracion),
     ),
     elevation: const WidgetStatePropertyAll(0),
     iconSize: const WidgetStatePropertyAll(20),

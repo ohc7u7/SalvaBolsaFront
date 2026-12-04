@@ -1,0 +1,101 @@
+// Formatos de Chile: pesos, fechas, celulares y textos.
+
+import '../models/vecino.dart';
+
+String _miles(int n) {
+  final s = n.abs().toString();
+  final partes = <String>[];
+  for (var fin = s.length; fin > 0; fin -= 3) {
+    partes.insert(0, s.substring(fin - 3 < 0 ? 0 : fin - 3, fin));
+  }
+  return '${n < 0 ? '-' : ''}${partes.join('.')}';
+}
+
+/// 9500 → "$9.500"
+String pesos(int monto) =>
+    monto < 0 ? '-\$${_miles(-monto)}' : '\$${_miles(monto)}';
+
+/// Hora de Chile continental: UTC−3 en horario de verano (del primer sábado
+/// de septiembre al primer sábado de abril, a las 24:00) y UTC−4 el resto.
+DateTime horaChile(DateTime instante) {
+  final utc = instante.toUtc();
+  // El domingo que sigue al primer sábado del mes.
+  DateTime primerDomingo(int anio, int mes) {
+    var d = DateTime.utc(anio, mes);
+    while (d.weekday != DateTime.saturday) {
+      d = d.add(const Duration(days: 1));
+    }
+    return d.add(const Duration(days: 1));
+  }
+
+  // Los cambios ocurren a las 24:00 del sábado, hora local.
+  final anio = utc.year;
+  final finVerano = primerDomingo(anio, 4).add(const Duration(hours: 3));
+  final inicioVerano = primerDomingo(anio, 9).add(const Duration(hours: 4));
+  final verano = utc.isBefore(finVerano) || !utc.isBefore(inicioVerano);
+  return utc.add(Duration(hours: verano ? -3 : -4));
+}
+
+const _meses = [
+  'ene', 'feb', 'mar', 'abr', 'may', 'jun', //
+  'jul', 'ago', 'sept', 'oct', 'nov', 'dic',
+];
+
+String _dos(int n) => n.toString().padLeft(2, '0');
+
+/// "4 dic 2026, 14:05", en hora de Chile.
+String fechaHora(DateTime instante) {
+  final c = horaChile(instante);
+  return '${c.day} ${_meses[c.month - 1]} ${c.year}, '
+      '${_dos(c.hour)}:${_dos(c.minute)}';
+}
+
+/// "9500" o "9.500" → 9500. Devuelve null si no es un monto entero mayor
+/// que 0.
+int? leerPesos(String texto) {
+  final limpio = texto.trim().replaceFirst(RegExp(r'^\$\s*'), '');
+  if (!RegExp(r'^(\d+|\d{1,3}(\.\d{3})+)$').hasMatch(limpio)) return null;
+  final digitos = limpio.replaceAll('.', '');
+  if (digitos.length > 15) return null;
+  final monto = int.parse(digitos);
+  return monto > 0 ? monto : null;
+}
+
+/// "+56912345678" → "+56 9 1234 5678"
+String telefono(String numero) {
+  final m = RegExp(r'^(\+56)(9)(\d{4})(\d{4})$').firstMatch(numero);
+  return m == null ? numero : '${m[1]} ${m[2]} ${m[3]} ${m[4]}';
+}
+
+/// "9 1234 5678" o "+56 9 1234 5678" → "+56912345678". Null si no es un
+/// celular chileno.
+String? leerTelefono(String texto) {
+  final m = RegExp(r'^(?:\+?56)?(9\d{8})$')
+      .firstMatch(texto.replaceAll(RegExp(r'[\s().-]'), ''));
+  return m == null ? null : '+56${m[1]}';
+}
+
+/// Dónde busca bolsas el vecino: "Pueblo Nuevo, Temuco" o "Temuco".
+String zona({String? barrio, required String comuna}) => [
+  barrio?.trim(),
+  comunas[comuna] ?? comuna,
+].whereType<String>().where((s) => s.isNotEmpty).join(', ');
+
+/// "Camila Rojas Muñoz" → "CR"
+String iniciales(String nombre) => nombre
+    .trim()
+    .split(RegExp(r'\s+'))
+    .where((p) => p.isNotEmpty)
+    .take(2)
+    .map((p) => String.fromCharCode(p.runes.first).toUpperCase())
+    .join();
+
+/// Cuenta letras igual que el backend: un emoji vale uno.
+int largo(String texto) => texto.trim().runes.length;
+
+/// Error de un texto obligatorio, o null si está bien.
+String? revisarTexto(String texto, int maximo, String vacio) =>
+    largo(texto) == 0 ? vacio : revisarLargo(texto, maximo);
+
+String? revisarLargo(String texto, int maximo) =>
+    largo(texto) > maximo ? 'Usa $maximo caracteres como máximo.' : null;

@@ -15,6 +15,16 @@ class ErrorApi implements Exception {
   final String codigo, mensaje;
 }
 
+const errorInesperado = ErrorApi(
+  0,
+  'ERROR_DESCONOCIDO',
+  'Ocurrió un error inesperado.',
+);
+
+/// Cualquier falla como ErrorApi, para mostrar su mensaje.
+ErrorApi comoErrorApi(Object fallo) =>
+    fallo is ErrorApi ? fallo : errorInesperado;
+
 class Cliente {
   Cliente(this.sesion, this.httpCliente, {String direccion = direccionApi})
     : base = direccion.replaceFirst(RegExp(r'/+$'), '');

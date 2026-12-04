@@ -50,8 +50,12 @@ class Boton extends StatelessWidget {
     this.icono,
     this.iconoFinal,
     this.ancho = false,
+    this.etiqueta,
   });
   final String texto;
+
+  /// Lo que lee el lector de pantalla, si debe decir más que el texto.
+  final String? etiqueta;
   final VoidCallback? alPulsar;
   final Variante variante;
   final IconData? icono, iconoFinal;
@@ -73,7 +77,13 @@ class Boton extends StatelessWidget {
             Icon(icono, size: 20),
             const SizedBox(width: 10),
           ],
-          Flexible(child: Text(texto, textAlign: TextAlign.center)),
+          Flexible(
+            child: Text(
+              texto,
+              textAlign: TextAlign.center,
+              semanticsLabel: etiqueta,
+            ),
+          ),
           if (iconoFinal != null) ...[
             const SizedBox(width: 10),
             Icon(iconoFinal, size: 20),
@@ -81,7 +91,11 @@ class Boton extends StatelessWidget {
         ],
       ),
     );
-    return ancho ? SizedBox(width: double.infinity, child: boton) : boton;
+    // Desactivado (por ejemplo, mientras guarda) se ve más claro.
+    final visible = alPulsar == null
+        ? Opacity(opacity: .6, child: boton)
+        : boton;
+    return ancho ? SizedBox(width: double.infinity, child: visible) : visible;
   }
 }
 

@@ -1,0 +1,517 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../app/tema.dart';
+import '../services/cliente.dart';
+import 'iconos.dart';
+import 'piezas.dart';
+
+/// Tamaño del título principal de una página, como en la web anterior.
+double tamanoTitulo(BuildContext context) =>
+    (MediaQuery.sizeOf(context).width * .04).clamp(32.0, 40.0);
+
+/// Bajada gris bajo un título.
+class Bajada extends StatelessWidget {
+  const Bajada(this.texto, {super.key});
+  final String texto;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Text(texto, style: letra(color: textoSuave, alto: 1.6)),
+  );
+}
+
+/// Enlace con flecha para volver a la página anterior de la sección.
+class Volver extends StatelessWidget {
+  const Volver(this.texto, this.destino, {super.key});
+  final String texto, destino;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: TextButton(
+      style: estiloBoton(
+        alto: 44,
+        peso: 400,
+        relleno: const EdgeInsets.symmetric(horizontal: 4),
+        radioBorde: 4,
+        decoracion: TextDecoration.underline,
+      ),
+      onPressed: () => context.go(destino),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Lucide.arrowLeft, size: 18),
+          const SizedBox(width: 8),
+          Flexible(child: Text(texto)),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Muestra "Cargando…" o el error con Reintentar; si no, el contenido.
+class EstadoCarga extends StatelessWidget {
+  const EstadoCarga({
+    super.key,
+    required this.cargando,
+    required this.error,
+    required this.reintentar,
+    required this.child,
+  });
+  final bool cargando;
+  final ErrorApi? error;
+  final VoidCallback reintentar;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    if (cargando) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 48),
+        child: Semantics(
+          liveRegion: true,
+          child: Text('Cargando…', style: letra(color: textoSuave)),
+        ),
+      );
+    }
+    final fallo = error;
+    if (fallo == null) return child;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: rojo),
+        borderRadius: BorderRadius.circular(radio),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Text(fallo.mensaje, style: letra(alto: 1.6)),
+          ),
+          const SizedBox(height: 16),
+          Boton('Reintentar', variante: Variante.claro, alPulsar: reintentar),
+        ],
+      ),
+    );
+  }
+}
+
+/// Mensaje breve tras guardar ("Producto guardado."). Se muestra en la
+/// página de destino y se borra al ir a otra.
+class Avisos extends ChangeNotifier {
+  String? texto, ruta;
+  void mostrar(String ruta, String texto) {
+    this.ruta = ruta;
+    this.texto = texto;
+    notifyListeners();
+  }
+
+  void borrar() {
+    if (texto == null) return;
+    texto = ruta = null;
+    notifyListeners();
+  }
+}
+
+class AvisoPagina extends StatelessWidget {
+  const AvisoPagina({super.key, required this.avisos, required this.ruta});
+  final Avisos avisos;
+  final String ruta;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: avisos,
+    builder: (_, _) {
+      final texto = avisos.ruta == ruta ? avisos.texto : null;
+      return Semantics(
+        liveRegion: true,
+        child: texto == null
+            ? const SizedBox(width: double.infinity)
+            : Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 24),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: verdeSuave,
+                  borderRadius: BorderRadius.circular(radio),
+                ),
+                child: Text(texto, style: letra(color: verdeOscuro, peso: 600)),
+              ),
+      );
+    },
+  );
+}
+
+/// Tarjeta blanca que contiene un formulario.
+class Formulario extends StatelessWidget {
+  const Formulario({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) {
+    final angosto = MediaQuery.sizeOf(context).width <= 600;
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 780),
+      margin: const EdgeInsets.only(top: 32),
+      padding: EdgeInsets.all(angosto ? 20 : 32),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: borde),
+        borderRadius: BorderRadius.circular(radioGrande),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, hijo) in children.indexed) ...[
+            if (i > 0) const SizedBox(height: 28),
+            hijo,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Texto de error en rojo.
+class MensajeError extends StatelessWidget {
+  const MensajeError(this.texto, {super.key});
+  final String? texto;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: texto == null || texto!.isEmpty
+        ? const SizedBox(width: double.infinity)
+        : Text(texto!, style: letra(color: rojo, peso: 550, alto: 1.6)),
+  );
+}
+
+/// Campo con su nombre, ayuda y error. El lector de pantalla lee todo
+/// junto al llegar al campo.
+class Campo extends StatelessWidget {
+  const Campo({
+    super.key,
+    required this.nombre,
+    this.ayuda,
+    this.error,
+    required this.child,
+  });
+  final String nombre;
+  final String? ayuda, error;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(nombre, style: letra(peso: 650, alto: 1.6)),
+        if (ayuda != null) ...[
+          const SizedBox(height: 6),
+          Text(ayuda!, style: letra(tamano: 15, color: textoSuave, alto: 1.5)),
+        ],
+        const SizedBox(height: 6),
+        child,
+        if (error != null) ...[const SizedBox(height: 6), MensajeError(error)],
+      ],
+    ),
+  );
+}
+
+/// Caja de texto con el aspecto de la web anterior.
+class CampoTexto extends StatelessWidget {
+  const CampoTexto({
+    super.key,
+    required this.controlador,
+    this.foco,
+    this.invalido = false,
+    this.corto = false,
+    this.lineas = 1,
+    this.soloLectura = false,
+    this.teclado,
+    this.autocompletar,
+    this.alCambiar,
+    this.alEnviar,
+  });
+  final TextEditingController controlador;
+  final FocusNode? foco;
+  final bool invalido, corto, soloLectura;
+  final int lineas;
+  final TextInputType? teclado;
+  final Iterable<String>? autocompletar;
+  final ValueChanged<String>? alCambiar;
+  final VoidCallback? alEnviar;
+  @override
+  Widget build(BuildContext context) {
+    OutlineInputBorder linea(Color color, double ancho) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(radio),
+      borderSide: BorderSide(color: color, width: ancho),
+    );
+    final normal = invalido ? linea(rojo, 2) : linea(textoSuave, 1);
+    final campo = TextField(
+      controller: controlador,
+      focusNode: foco,
+      readOnly: soloLectura,
+      minLines: lineas,
+      maxLines: lineas,
+      keyboardType: lineas > 1 ? TextInputType.multiline : teclado,
+      autofillHints: autocompletar,
+      onChanged: alCambiar,
+      onSubmitted: alEnviar == null ? null : (_) => alEnviar!(),
+      style: letra(color: texto, alto: 1.5),
+      cursorColor: verdeOscuro,
+      decoration: InputDecoration(
+        isDense: true,
+        filled: true,
+        fillColor: soloLectura ? arena : Colors.white,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
+        border: normal,
+        enabledBorder: normal,
+        focusedBorder: linea(cafe, 3),
+      ),
+    );
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: 48,
+          maxWidth: corto ? 260 : double.infinity,
+        ),
+        child: campo,
+      ),
+    );
+  }
+}
+
+/// Lista desplegable (comuna, minutos) con el mismo aspecto.
+class CampoLista<T> extends StatelessWidget {
+  const CampoLista({
+    super.key,
+    required this.valor,
+    required this.opciones,
+    required this.alCambiar,
+    this.foco,
+    this.invalido = false,
+  });
+  final T valor;
+  final Map<T, String> opciones;
+  final ValueChanged<T> alCambiar;
+  final FocusNode? foco;
+  final bool invalido;
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 260),
+      child: DropdownButtonFormField<T>(
+        initialValue: valor,
+        focusNode: foco,
+        isExpanded: true,
+        icon: const Icon(Lucide.chevronDown, size: 20, color: verdeOscuro),
+        style: letra(color: texto, alto: 1.5),
+        dropdownColor: Colors.white,
+        borderRadius: BorderRadius.circular(radio),
+        decoration: InputDecoration(
+          isDense: true,
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(radio),
+            borderSide: BorderSide(
+              color: invalido ? rojo : textoSuave,
+              width: invalido ? 2 : 1,
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(radio),
+            borderSide: const BorderSide(color: cafe, width: 3),
+          ),
+        ),
+        items: [
+          for (final MapEntry(:key, :value) in opciones.entries)
+            DropdownMenuItem(value: key, child: Text(value)),
+        ],
+        onChanged: (v) {
+          if (v != null) alCambiar(v);
+        },
+      ),
+    ),
+  );
+}
+
+/// Grupo de opciones marcables con su título y error (como un fieldset).
+class Grupo extends StatelessWidget {
+  const Grupo({
+    super.key,
+    required this.titulo,
+    this.error,
+    required this.children,
+  });
+  final String titulo;
+  final String? error;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: titulo,
+    explicitChildNodes: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(
+          child: Text(titulo, style: letra(peso: 650, alto: 1.6)),
+        ),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (_, medidas) {
+            const minimo = 210.0, espacio = 10.0;
+            final columnas = ((medidas.maxWidth + espacio) / (minimo + espacio))
+                .floor()
+                .clamp(1, 99);
+            final ancho =
+                (medidas.maxWidth - espacio * (columnas - 1)) / columnas;
+            return Wrap(
+              spacing: espacio,
+              runSpacing: espacio,
+              children: [
+                for (final hijo in children)
+                  SizedBox(width: ancho, child: hijo),
+              ],
+            );
+          },
+        ),
+        if (error != null) ...[const SizedBox(height: 8), MensajeError(error)],
+      ],
+    ),
+  );
+}
+
+/// Opción con casilla (o botón de radio dentro de un RadioGroup). Toda la
+/// tarjeta se puede pulsar; la marcada se pinta en verde.
+class Opcion extends StatefulWidget {
+  const Opcion({
+    super.key,
+    required this.texto,
+    required this.marcada,
+    required this.alPulsar,
+    this.valorRadio,
+    this.icono,
+    this.foco,
+    this.invalido = false,
+    this.simple = false,
+  });
+  final String texto;
+  final bool marcada, invalido;
+
+  /// Sin borde ni fondo: una casilla suelta, como un filtro.
+  final bool simple;
+  final VoidCallback alPulsar;
+
+  /// Si no es null, la opción es un botón de radio con este valor.
+  final String? valorRadio;
+  final Widget? icono;
+  final FocusNode? foco;
+  @override
+  State<Opcion> createState() => _OpcionState();
+}
+
+class _OpcionState extends State<Opcion> {
+  bool enfocada = false, encima = false;
+  @override
+  Widget build(BuildContext context) {
+    final w = widget;
+    final control = w.valorRadio != null
+        ? Radio<String>(
+            value: w.valorRadio!,
+            focusNode: w.foco,
+            activeColor: verde,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+          )
+        : Checkbox(
+            value: w.marcada,
+            focusNode: w.foco,
+            onChanged: (_) => w.alPulsar(),
+            activeColor: verde,
+            side: BorderSide(color: w.invalido ? rojo : textoSuave, width: 2),
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+          );
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => encima = true),
+      onExit: (_) => setState(() => encima = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: w.alPulsar,
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onFocusChange: (f) => setState(() => enfocada = f),
+          child: MergeSemantics(
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: w.simple
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(radio),
+                      border: Border.all(
+                        color: enfocada ? cafe : Colors.transparent,
+                        width: 3,
+                      ),
+                    )
+                  : BoxDecoration(
+                      color: w.marcada
+                          ? verdeSuave
+                          : encima
+                          ? crema
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(radio),
+                      border: Border.all(
+                        color: enfocada
+                            ? cafe
+                            : w.marcada
+                            ? verde
+                            : borde,
+                        width: enfocada ? 3 : 1,
+                      ),
+                    ),
+              child: Row(
+                children: [
+                  SizedBox(width: 28, height: 28, child: control),
+                  const SizedBox(width: 8),
+                  if (w.icono != null) ...[w.icono!, const SizedBox(width: 10)],
+                  Expanded(child: Text(w.texto, style: letra(alto: 1.4))),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fila de botones de un formulario.
+class Acciones extends StatelessWidget {
+  const Acciones({super.key, required this.children, this.derecha = false});
+  final List<Widget> children;
+  final bool derecha;
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 12,
+    runSpacing: 12,
+    alignment: derecha ? WrapAlignment.end : WrapAlignment.start,
+    children: children,
+  );
+}
