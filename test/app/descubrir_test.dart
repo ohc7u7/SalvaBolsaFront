@@ -124,10 +124,13 @@ void main() {
     );
     expect(find.textContaining('351 m', findRichText: true), findsOneWidget);
 
-    // "Ver bolsa" abre el detalle, que aún está en preparación.
+    // "Ver bolsa" abre el detalle con la misma comuna, para la distancia.
     await pulsar(t, find.text('Ver bolsa').first);
-    expect(direccionActual(t), '/vecino/descubrir/p1');
-    expect(find.text('Estamos preparando esta sección.'), findsOneWidget);
+    expect(direccionActual(t), '/vecino/descubrir/p1?comuna=TEMUCO');
+    final detalle = api.pedidos.last.url;
+    expect(detalle.path, endsWith('/publicaciones/p1'));
+    expect(detalle.queryParameters['comuna'], 'TEMUCO');
+    expect(find.text('Volver a Descubrir'), findsOneWidget);
   });
 
   testWidgets('la comuna de la dirección se usa sin pedir la ubicación', (

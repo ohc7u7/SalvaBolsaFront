@@ -28,6 +28,10 @@ class ApiFalsa {
 
   /// Bolsas de Descubrir (#25) y la hora del servidor que se informa.
   final cercanas = <Map<String, dynamic>>[];
+
+  /// Detalle público (#26) por publicación. Si falta, se arma desde la
+  /// bolsa de Descubrir con el mismo id.
+  final detalles = <String, Map<String, dynamic>>{};
   String horaServidor = '2026-12-04T17:05:00-03:00';
   final pedidos = <http.Request>[];
 
@@ -123,6 +127,19 @@ class ApiFalsa {
     }
 
     if (ruta == '/publicaciones/cercanas') return _cercanas(r);
+    final detalle = RegExp(r'^/publicaciones/([^/]+)$').firstMatch(ruta);
+    if (detalle != null && r.method == 'GET') {
+      final id = Uri.decodeComponent(detalle[1]!);
+      if (id == 'invalido') {
+        return _error(400, 'VALIDACION_ESQUEMA', 'Id inválido.');
+      }
+      final propio = detalles[id];
+      if (propio != null) return _json(propio);
+      final oferta = cercanas.where((b) => b['publicacionId'] == id);
+      return oferta.isEmpty
+          ? _error(404, 'RECURSO_NO_ENCONTRADO', 'No existe.')
+          : _json(detalleFalso(oferta.first));
+    }
     if (ruta == '/comercios/me' && r.method == 'GET') {
       return horario == null
           ? _error(404, 'RECURSO_NO_ENCONTRADO', 'No existe.')
@@ -727,3 +744,29 @@ Map<String, dynamic> credencialFalsa(
   'venceAntesDelLimiteRetiro': venceAntes,
   'almacenamientoOffline': true,
 };
+
+/// Detalle de una publicación (#26) a partir de su tarjeta de Descubrir.
+Map<String, dynamic> detalleFalso(
+  Map<String, dynamic> cercana, {
+  List<String> alergenos = const ['GLUTEN', 'HUEVO'],
+  bool? agregable,
+  bool conDistancia = true,
+}) => {
+  ...cercana,
+  if (!conDistancia) 'distanciaMetros': null,
+  'descripcionContenido': 'Puede incluir marraquetas, hallullas y berlines',
+  'alergenos': alergenos,
+  'ahorroMinimo':
+      (cercana['valorMinimoGarantizado'] as int) -
+      (cercana['precioRemate'] as int),
+  'agregable': agregable ?? (cercana['bolsasDisponibles'] as int) > 0,
+  'avisos': {
+    'contenidoSorpresa':
+        'El contenido exacto es sorpresa; se garantiza el valor mínimo '
+        'informado.',
+    'reglaNoRetiro':
+        'Si no retiras antes de las 20:30, al cierre del local (21:00) se '
+        'reembolsa el 30 % y el producto se descarta.',
+    'sinCancelacion': 'Una vez pagada, la compra no puede cancelarse.',
+  },
+}..removeWhere((k, v) => k == 'distanciaMetros' && v == null);
