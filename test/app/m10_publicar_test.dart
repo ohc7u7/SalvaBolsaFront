@@ -59,6 +59,12 @@ void main() {
 
     // El fin no ofrece horas después del cierre.
     await pulsar(t, find.byType(DropdownButtonFormField<String>).at(2));
+    final menu = find.byType(Scrollable).last;
+    await t.scrollUntilVisible(
+      find.descendant(of: menu, matching: find.text('21:00')),
+      100,
+      scrollable: menu,
+    );
     expect(find.text('21:00'), findsWidgets);
     expect(find.text('21:15'), findsNothing);
     await pulsar(t, find.text('20:45').last);

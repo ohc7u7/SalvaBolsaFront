@@ -14,6 +14,13 @@ import 'm7_paridad_pantallas_test.dart' show direccion;
 
 Future<void> elegir(WidgetTester t, int i, String opcion) async {
   await pulsar(t, find.byType(DropdownButtonFormField<String>).at(i));
+  // La lista muestra unas 6 opciones: se desplaza hasta la pedida.
+  final menu = find.byType(Scrollable).last;
+  await t.scrollUntilVisible(
+    find.descendant(of: menu, matching: find.text(opcion)),
+    100,
+    scrollable: menu,
+  );
   await pulsar(t, find.text(opcion).last);
 }
 

@@ -467,14 +467,10 @@ class _PaginaPublicarState extends State<PaginaPublicar> {
                 ),
               ],
             ),
-            Text(
-              'El retiro es hoy, entre las 07:00 y las 21:00.',
-              style: letra(color: textoSuave, alto: 1.6),
-            ),
             if (cierre != null)
               Text(
-                'Tu local cierra a las $cierre. La ventana debe terminar '
-                'antes del cierre.',
+                'Tu local cierra a las $cierre (Perfil del local). El retiro '
+                'debe terminar antes.',
                 style: letra(color: textoSuave, alto: 1.6),
               ),
             if (calculo != null)
