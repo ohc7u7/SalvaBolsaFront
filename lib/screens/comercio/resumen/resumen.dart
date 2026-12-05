@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,11 +28,22 @@ bool semanaVacia(ResumenSemanal r) =>
     r.retiradas == 0 &&
     r.noRetiradas == 0;
 
+/// Lunes de la semana a consultar según la dirección (?semana=AAAA-MM-DD).
+/// Null es la semana en curso: sin fecha, fecha inválida o futura.
+String? semanaPedida(String? semana, DateTime ahora) {
+  final lunes = semana == null ? null : lunesDe(semana);
+  if (lunes == null) return null;
+  final actual = lunesDe(fechaChile(ahora))!;
+  return lunes.compareTo(actual) < 0 ? lunes : null;
+}
+
 /// Resumen semanal del comercio (RF-12, P-11): ingresos liberados de lunes
-/// a domingo y los retiros pendientes de hoy.
+/// a domingo y los retiros pendientes de hoy. Con [semana], "2026-11-23",
+/// muestra una semana pasada.
 class PaginaResumen extends StatefulWidget {
-  const PaginaResumen({super.key, required this.cliente});
+  const PaginaResumen({super.key, required this.cliente, this.semana});
   final Cliente cliente;
+  final String? semana;
   @override
   State<PaginaResumen> createState() => _PaginaResumenState();
 }
@@ -41,6 +53,10 @@ class _PaginaResumenState extends State<PaginaResumen> {
   ErrorApi? error;
   bool cargando = true;
   Timer? reloj;
+  int turno = 0;
+
+  /// Lunes de la semana pasada que se mira; null, la semana en curso.
+  String? get lunes => semanaPedida(widget.semana, clock.now());
 
   @override
   void initState() {
@@ -53,7 +69,25 @@ class _PaginaResumenState extends State<PaginaResumen> {
     );
   }
 
+  @override
+  void didUpdateWidget(PaginaResumen anterior) {
+    super.didUpdateWidget(anterior);
+    if (anterior.semana != widget.semana) {
+      resumen = null;
+      cargar();
+    }
+  }
+
+  /// Va a la semana que empieza el lunes [destino]; null, la en curso.
+  void irA(String? destino) => context.go(
+    Uri(
+      path: '/comercio/resumen',
+      queryParameters: destino == null ? null : {'semana': destino},
+    ).toString(),
+  );
+
   Future<void> cargar({bool silencioso = false}) async {
+    final mio = ++turno;
     if (!silencioso) {
       setState(() {
         cargando = true;
@@ -61,7 +95,8 @@ class _PaginaResumenState extends State<PaginaResumen> {
       });
     }
     try {
-      final datos = await widget.cliente.obtenerResumenSemanal();
+      final datos = await widget.cliente.obtenerResumenSemanal(fecha: lunes);
+      if (mio != turno) return;
       if (mounted) {
         setState(() {
           resumen = datos;
@@ -69,11 +104,11 @@ class _PaginaResumenState extends State<PaginaResumen> {
         });
       }
     } catch (fallo) {
-      if (mounted && (!silencioso || resumen == null)) {
+      if (mounted && mio == turno && (!silencioso || resumen == null)) {
         setState(() => error = comoErrorApi(fallo));
       }
     } finally {
-      if (mounted) setState(() => cargando = false);
+      if (mounted && mio == turno) setState(() => cargando = false);
     }
   }
 
@@ -90,11 +125,9 @@ class _PaginaResumenState extends State<PaginaResumen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Titulo('Resumen semanal', tamano: tamanoTitulo(context)),
-        Bajada(
-          r == null
-              ? 'Tus ventas de lunes a domingo y los retiros de hoy.'
-              : 'Semana del ${semana(r)}. Se actualiza cada 30 segundos '
-                    'mientras tienes esta página abierta.',
+        const Bajada(
+          'Tus ventas de lunes a domingo y los retiros de hoy. Se actualiza '
+          'cada 30 segundos mientras tienes esta página abierta.',
         ),
         const SizedBox(height: 24),
         Acciones(
@@ -119,11 +152,62 @@ class _PaginaResumenState extends State<PaginaResumen> {
           ],
         ),
         const SizedBox(height: 32),
+        _semanas(r),
+        const SizedBox(height: 24),
         EstadoCarga(
           cargando: cargando && r == null,
           error: error,
           reintentar: cargar,
           child: r == null ? const SizedBox.shrink() : _contenido(r),
+        ),
+      ],
+    );
+  }
+
+  /// Semana consultada y paso a la anterior o, en una pasada, a la
+  /// siguiente, sin llegar al futuro.
+  Widget _semanas(ResumenSemanal? r) {
+    final pasada = lunes;
+    final actual = lunesDe(fechaChile(clock.now()))!;
+    final desde = pasada ?? actual;
+    final siguiente = pasada == null ? null : sumarDias(pasada, 7);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            r == null
+                ? (pasada == null ? 'Esta semana' : 'Semana pasada')
+                : pasada == null
+                ? 'Esta semana: del ${semana(r)}'
+                : 'Semana del ${semana(r)}',
+            style: letra(tamano: 18, peso: 650, color: verdeOscuro),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Acciones(
+          children: [
+            Boton(
+              'Semana anterior',
+              icono: Lucide.arrowLeft,
+              variante: Variante.claro,
+              alPulsar: () => irA(sumarDias(desde, -7)),
+            ),
+            if (siguiente != null) ...[
+              Boton(
+                'Semana siguiente',
+                iconoFinal: Lucide.arrowRight,
+                variante: Variante.claro,
+                alPulsar: () => irA(siguiente == actual ? null : siguiente),
+              ),
+              Boton(
+                'Volver a esta semana',
+                variante: Variante.claro,
+                alPulsar: () => irA(null),
+              ),
+            ],
+          ],
         ),
       ],
     );
@@ -136,8 +220,10 @@ class _PaginaResumenState extends State<PaginaResumen> {
         Semantics(
           liveRegion: true,
           child: Text(
-            'Esta semana aún no tienes ventas. Publica una bolsa para '
-            'empezar.',
+            lunes == null
+                ? 'Esta semana aún no tienes ventas. Publica una bolsa para '
+                      'empezar.'
+                : 'Esa semana no tuviste ventas.',
             style: letra(color: textoSuave, alto: 1.6),
           ),
         ),
@@ -150,7 +236,7 @@ class _PaginaResumenState extends State<PaginaResumen> {
           'Liberados a tu saldo: retiros al 100 % y no retiros al 70 %.',
           oscura: true,
         ),
-        Cifra('Bolsas vendidas', '${r.vendidas}', 'Pagadas esta semana.'),
+        Cifra('Bolsas vendidas', '${r.vendidas}', 'Pagadas en la semana.'),
         Cifra('Retiradas', '${r.retiradas}', 'Entregadas en tu local.'),
         Cifra(
           'No retiradas',

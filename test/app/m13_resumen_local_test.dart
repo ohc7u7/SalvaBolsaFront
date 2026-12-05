@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:salvabolsa/screens/comercio/resumen/resumen.dart';
+import 'package:salvabolsa/services/formato.dart';
 import 'package:salvabolsa/services/sesion/almacen.dart';
 import 'package:salvabolsa/widgets/iconos.dart';
 
@@ -22,7 +24,7 @@ void main() {
   ) async {
     await abrir(t, '/comercio/resumen');
     expect(find.text('Resumen semanal'), findsWidgets);
-    expect(find.textContaining('Semana del 30 nov al 6 dic'), findsOneWidget);
+    expect(find.text('Esta semana: del 30 nov al 6 dic'), findsOneWidget);
     expect(find.text('\$5.433'), findsOneWidget);
     expect(find.text('1 · \$2.990 liberados'), findsOneWidget);
     expect(find.text('1 · 70 % de \$3.490 = \$2.443'), findsOneWidget);
@@ -201,6 +203,114 @@ void main() {
   testWidgets('el comercio no ve el carrito', (t) async {
     await abrir(t, '/comercio/resumen');
     expect(find.bySemanticsLabel('Carrito'), findsNothing);
+  });
+
+  group('semanas del resumen', () {
+    final ahora = DateTime.parse('2026-12-04T15:00:00Z'); // viernes en Chile
+    test('lunes de un día y días inválidos', () {
+      expect(lunesDe('2026-12-04'), '2026-11-30');
+      expect(lunesDe('2026-11-30'), '2026-11-30');
+      expect(lunesDe('2026-12-06'), '2026-11-30');
+      expect(lunesDe('2026-02-30'), isNull);
+      expect(lunesDe('ayer'), isNull);
+      expect(sumarDias('2026-11-30', -7), '2026-11-23');
+      expect(sumarDias('2026-12-28', 7), '2027-01-04');
+    });
+    test('la semana en curso o futura se consulta sin fecha', () {
+      expect(semanaPedida(null, ahora), isNull);
+      expect(semanaPedida('2026-12-02', ahora), isNull);
+      expect(semanaPedida('2026-12-09', ahora), isNull);
+      expect(semanaPedida('2026-11-25', ahora), '2026-11-23');
+    });
+    test('el domingo de noche en Chile sigue siendo la misma semana', () {
+      // Domingo 6 dic 23:30 en Chile = lunes 7 dic 02:30 UTC.
+      final domingo = DateTime.parse('2026-12-07T02:30:00Z');
+      expect(lunesDe(fechaChile(domingo)), '2026-11-30');
+    });
+  });
+
+  List<Uri> resumenes(ApiDinero api) => [
+    for (final r in api.pedidos)
+      if (r.url.path.endsWith('/finanzas/resumen-semanal')) r.url,
+  ];
+
+  testWidgets('resumen: semana anterior, siguiente y vuelta sin futuro', (
+    t,
+  ) async {
+    final actual = lunesDe(fechaChile(DateTime.now()))!;
+    final anterior = sumarDias(actual, -7);
+    final api = ApiDinero();
+    await abrir(t, '/comercio/resumen', api: api);
+    expect(resumenes(api).last.queryParameters, isEmpty);
+    expect(boton('Semana siguiente'), findsNothing);
+    expect(boton('Volver a esta semana'), findsNothing);
+
+    await pulsar(t, boton('Semana anterior'));
+    expect(direccion(t).queryParameters, {'semana': anterior});
+    expect(resumenes(api).last.queryParameters, {'fecha': anterior});
+    expect(find.text('Semana del 30 nov al 6 dic'), findsOneWidget);
+
+    await pulsar(t, boton('Semana anterior'));
+    final dosAtras = sumarDias(actual, -14);
+    expect(resumenes(api).last.queryParameters, {'fecha': dosAtras});
+    await pulsar(t, boton('Semana siguiente'));
+    expect(resumenes(api).last.queryParameters, {'fecha': anterior});
+
+    // Desde la semana anterior, "siguiente" es la en curso: sin fecha.
+    await pulsar(t, boton('Semana siguiente'));
+    expect(direccion(t).queryParameters, isEmpty);
+    expect(resumenes(api).last.queryParameters, isEmpty);
+    expect(boton('Semana siguiente'), findsNothing);
+
+    await pulsar(t, boton('Semana anterior'));
+    await pulsar(t, boton('Volver a esta semana'));
+    expect(direccion(t).queryParameters, isEmpty);
+    expect(resumenes(api).last.queryParameters, isEmpty);
+  });
+
+  testWidgets('resumen: la semana pasada de la dirección se conserva', (
+    t,
+  ) async {
+    final actual = lunesDe(fechaChile(DateTime.now()))!;
+    final anterior = sumarDias(actual, -7);
+    final api = ApiDinero();
+    await abrir(t, '/comercio/resumen?semana=$anterior', api: api);
+    expect(resumenes(api).single.queryParameters, {'fecha': anterior});
+    expect(boton('Volver a esta semana'), findsOneWidget);
+  });
+
+  testWidgets('resumen: una semana futura en la dirección es la en curso', (
+    t,
+  ) async {
+    final actual = lunesDe(fechaChile(DateTime.now()))!;
+    final futura = ApiDinero();
+    await abrir(
+      t,
+      '/comercio/resumen?semana=${sumarDias(actual, 7)}',
+      api: futura,
+    );
+    expect(resumenes(futura).last.queryParameters, isEmpty);
+    expect(boton('Semana siguiente'), findsNothing);
+  });
+
+  testWidgets('resumen: los botones de semana miden 44 px a 390 px', (t) async {
+    final actual = lunesDe(fechaChile(DateTime.now()))!;
+    await abrir(
+      t,
+      '/comercio/resumen?semana=${sumarDias(actual, -7)}',
+      ancho: 390,
+    );
+    for (final texto in [
+      'Semana anterior',
+      'Semana siguiente',
+      'Volver a esta semana',
+    ]) {
+      expect(
+        t.getSize(boton(texto)).height,
+        greaterThanOrEqualTo(44),
+        reason: texto,
+      );
+    }
   });
 }
 

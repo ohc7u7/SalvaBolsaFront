@@ -142,7 +142,10 @@ class _AplicacionState extends State<Aplicacion> {
     final id = state.pathParameters['id'];
     switch (ruta) {
       case resumen:
-        return PaginaResumen(cliente: cliente);
+        return PaginaResumen(
+          cliente: cliente,
+          semana: state.uri.queryParameters['semana'],
+        );
       case '/comercio/productos':
         return ListaProductos(cliente: cliente);
       case '/comercio/productos/nuevo':
