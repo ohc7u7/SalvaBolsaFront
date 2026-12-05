@@ -10,9 +10,17 @@ const direccionApi = String.fromEnvironment(
 );
 
 class ErrorApi implements Exception {
-  const ErrorApi(this.estado, this.codigo, this.mensaje);
+  const ErrorApi(
+    this.estado,
+    this.codigo,
+    this.mensaje, {
+    this.detalles = const {},
+  });
   final int estado;
   final String codigo, mensaje;
+
+  /// Detalles del error (`details` del contrato): campo → valor.
+  final Map<String, String> detalles;
 }
 
 const errorInesperado = ErrorApi(
@@ -38,11 +46,13 @@ class Cliente {
     String metodo = 'GET',
     Object? cuerpo,
     bool autenticado = true,
+    Map<String, String> cabeceras = const {},
   }) async {
     if (autenticado) await sesion.esperarRenovacion();
     final token = autenticado ? sesion.token : null;
     if (token != null) sesion.actividad();
-    final solicitud = http.Request(metodo, Uri.parse(base + ruta));
+    final solicitud = http.Request(metodo, Uri.parse(base + ruta))
+      ..headers.addAll(cabeceras);
     if (token != null) solicitud.headers['Authorization'] = 'Bearer $token';
     if (cuerpo != null) {
       solicitud.headers['Content-Type'] = 'application/json; charset=utf-8';
@@ -83,6 +93,11 @@ class Cliente {
         respuesta.statusCode,
         error['code'] ?? 'ERROR_DESCONOCIDO',
         error['message'] ?? 'Ocurrió un error inesperado.',
+        detalles: {
+          for (final d in error['details'] is List ? error['details'] : [])
+            if (d is Map && d['campo'] is String)
+              d['campo'] as String: '${d['valor'] ?? ''}',
+        },
       );
     }
     return datos;

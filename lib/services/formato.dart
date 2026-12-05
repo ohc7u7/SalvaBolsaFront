@@ -146,3 +146,23 @@ String distancia(int metros) {
   final decimas = (metros + 50) ~/ 100;
   return '${_miles(decimas ~/ 10)},${decimas % 10} km';
 }
+
+/// "12.345.678-k" → "12345678-K", como lo pide el contrato. Null si el
+/// formato o el dígito verificador no calzan.
+String? leerRut(String texto) {
+  final limpio = texto.replaceAll(RegExp(r'[\s.]'), '').toUpperCase();
+  final m = RegExp(r'^(\d{7,8})-([\dK])$').firstMatch(limpio);
+  if (m == null) return null;
+  var suma = 0, factor = 2;
+  for (final c in m[1]!.split('').reversed) {
+    suma += int.parse(c) * factor;
+    factor = factor == 7 ? 2 : factor + 1;
+  }
+  final resto = 11 - suma % 11;
+  final dv = resto == 11
+      ? '0'
+      : resto == 10
+      ? 'K'
+      : '$resto';
+  return dv == m[2] ? limpio : null;
+}
