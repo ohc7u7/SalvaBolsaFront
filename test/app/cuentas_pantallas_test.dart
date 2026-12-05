@@ -252,4 +252,21 @@ void main() {
       'nuevaPassword': 'NuevaClave2026',
     });
   });
+
+  testWidgets('ayuda pública con los dos recorridos', (t) async {
+    await abrir(t, '/ayuda');
+    expect(find.text('Soy vecino · Buscar una bolsa'), findsNWidgets(2));
+    expect(find.text('¿Puedo cancelar una compra?'), findsOneWidget);
+    await pulsar(t, find.text('Soy comercio · Gestionar bolsas'));
+    expect(direccion(t).queryParameters['recorrido'], 'comercio');
+    expect(find.text('¿Cuándo puedo retirar mis fondos?'), findsOneWidget);
+  });
+
+  testWidgets('con sesión de comercio la ayuda abre su recorrido', (t) async {
+    await abrir(t, '/ayuda', rol: 'COMERCIANTE');
+    expect(find.text('¿Cuándo puedo retirar mis fondos?'), findsOneWidget);
+    await abrir(t, '/comercio/ayuda', rol: 'COMERCIANTE');
+    expect(find.text('Soy vecino · Buscar una bolsa'), findsNothing);
+    expect(find.text('¿Qué hago si no puedo leer el QR?'), findsOneWidget);
+  });
 }

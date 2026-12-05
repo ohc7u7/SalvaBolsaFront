@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:salvabolsa/screens/publico/ayuda.dart';
 import 'package:salvabolsa/screens/publico/validacion_cuentas.dart';
 import 'package:salvabolsa/services/cliente.dart';
 
@@ -213,5 +214,12 @@ void main() {
       textoError(const ErrorApi(0, 'SIN_CONEXION', 'Sin conexión')),
       'Sin conexión.',
     );
+  });
+
+  test('ayuda: recorrido pedido, del rol o del vecino (RF-32 A1)', () {
+    expect(Recorrido.elegir(null, null), Recorrido.vecino);
+    expect(Recorrido.elegir(null, 'COMERCIANTE'), Recorrido.comercio);
+    expect(Recorrido.elegir('vecino', 'COMERCIANTE'), Recorrido.vecino);
+    expect(Recorrido.elegir('otro', null), Recorrido.vecino);
   });
 }

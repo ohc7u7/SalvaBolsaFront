@@ -7,6 +7,7 @@ import '../screens/comercio/bolsas/similar.dart';
 import '../screens/comercio/productos/detalle.dart';
 import '../screens/comercio/productos/formulario_producto.dart';
 import '../screens/comercio/productos/lista.dart';
+import '../screens/publico/ayuda.dart';
 import '../screens/publico/entrar.dart';
 import '../screens/publico/inicio.dart';
 import '../screens/publico/recuperar_password.dart';
@@ -190,6 +191,15 @@ class _AplicacionState extends State<Aplicacion> {
           cliente: cliente,
           token: state.uri.queryParameters['token'],
         );
+      case '/ayuda':
+        return PaginaAyuda(
+          recorrido: Recorrido.elegir(
+            state.uri.queryParameters['recorrido'],
+            sesion.rol,
+          ),
+        );
+      case '/comercio/ayuda':
+        return const PaginaAyuda(recorrido: Recorrido.comercio, elegir: false);
     }
     final titulo = paginas[ruta]!;
     if (ruta == '/sin-permiso') {
