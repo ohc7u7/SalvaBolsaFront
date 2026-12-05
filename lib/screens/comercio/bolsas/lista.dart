@@ -154,9 +154,10 @@ class _ListaBolsasState extends State<ListaBolsas> {
                       TarjetaPublicacion(p, despublicar: () => despublicar(p)),
                     ],
                     Paginacion(
-                      pagina: widget.pagina,
+                      // Paginacion cuenta desde 1; la lista, desde 0.
+                      pagina: widget.pagina + 1,
                       total: datos!.totalPaginas,
-                      ir: (n) => rutaLista(fecha: widget.fecha, pagina: n),
+                      ir: (n) => rutaLista(fecha: widget.fecha, pagina: n - 1),
                     ),
                   ],
                 ),
