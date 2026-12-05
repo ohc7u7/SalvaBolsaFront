@@ -406,6 +406,8 @@ class CampoLista<T> extends StatelessWidget {
       child: DropdownButtonFormField<T>(
         initialValue: valor,
         key: ValueKey('$valor$activo'),
+        // Muestra unas 6 opciones y el resto con desplazamiento.
+        menuMaxHeight: 300,
         hint: pista == null
             ? null
             : Text(pista!, style: letra(color: texto, alto: 1.5)),
