@@ -10,9 +10,17 @@ const direccionApi = String.fromEnvironment(
 );
 
 class ErrorApi implements Exception {
-  const ErrorApi(this.estado, this.codigo, this.mensaje);
+  const ErrorApi(
+    this.estado,
+    this.codigo,
+    this.mensaje, {
+    this.campos = const [],
+  });
   final int estado;
   final String codigo, mensaje;
+
+  /// Campos que el servidor señala en `details` ("email", "local.direccion").
+  final List<String> campos;
 }
 
 const errorInesperado = ErrorApi(
@@ -79,10 +87,16 @@ class Cliente {
     }
     if (respuesta.statusCode >= 400) {
       final error = datos is Map ? datos : {};
+      final detalles = error['details'];
       throw ErrorApi(
         respuesta.statusCode,
         error['code'] ?? 'ERROR_DESCONOCIDO',
         error['message'] ?? 'Ocurrió un error inesperado.',
+        campos: [
+          if (detalles is List)
+            for (final d in detalles)
+              if (d is Map && d['campo'] is String) d['campo'] as String,
+        ],
       );
     }
     return datos;
