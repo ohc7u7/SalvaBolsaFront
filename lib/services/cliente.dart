@@ -38,12 +38,14 @@ class Cliente {
     String metodo = 'GET',
     Object? cuerpo,
     bool autenticado = true,
+    Map<String, String> cabeceras = const {},
   }) async {
     if (autenticado) await sesion.esperarRenovacion();
     final token = autenticado ? sesion.token : null;
     if (token != null) sesion.actividad();
     final solicitud = http.Request(metodo, Uri.parse(base + ruta));
     if (token != null) solicitud.headers['Authorization'] = 'Bearer $token';
+    solicitud.headers.addAll(cabeceras);
     if (cuerpo != null) {
       solicitud.headers['Content-Type'] = 'application/json; charset=utf-8';
       solicitud.bodyBytes = utf8.encode(jsonEncode(cuerpo));

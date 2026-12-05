@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -79,6 +80,9 @@ class ApiFalsa {
     if (ruta == '/vecinos/me/metricas') {
       return _json({'bolsasRescatadas': 7, 'ahorroAcumulado': 15990});
     }
+
+    final compra = _compra(r, ruta, cuerpo);
+    if (compra != null) return compra;
 
     if (ruta == '/vecinos/me/pedidos') {
       final q = r.url.queryParameters;
@@ -163,6 +167,188 @@ class ApiFalsa {
     }
     return _error(404, 'NO_ENCONTRADO', 'Ruta desconocida.');
   });
+
+  /// Pedidos en el carrito (RESERVADA), uno por comercio.
+  final carrito = <Map<String, dynamic>>[];
+
+  /// Respuestas ya dadas por clave de idempotencia.
+  final claves = <String, http.Response>{};
+
+  /// Credenciales por pedido.
+  final credenciales = <String, Map<String, dynamic>>{};
+  bool pasarelaCaida = false;
+  int maxRetenidas = 3;
+
+  int get retenidas =>
+      carrito.fold(0, (n, p) => n + (p['items'] as List).length);
+
+  Map<String, dynamic> _carrito() {
+    final ahora = clock.now();
+    carrito.removeWhere(
+      (p) => !DateTime.parse(p['retencionExpiraEn']).isAfter(ahora),
+    );
+    return {
+      'pedidos': carrito,
+      'bolsasRetenidas': retenidas,
+      'maxBolsasRetenidas': maxRetenidas,
+      'total': carrito.fold(0, (n, p) => n + (p['total'] as int)),
+      'horaServidor': ahora.toUtc().toIso8601String(),
+    };
+  }
+
+  // Reglas de RF-20 a RF-22 que usa la web.
+  http.Response? _compra(http.Request r, String ruta, Object? cuerpo) {
+    final clave = r.headers['X-Idempotency-Key'];
+    if (ruta == '/vecinos/me/carrito' && r.method == 'GET') {
+      return _json(_carrito());
+    }
+    if (ruta == '/vecinos/me/carrito' && r.method == 'DELETE') {
+      carrito.clear();
+      return http.Response('', 204);
+    }
+    if (ruta == '/vecinos/me/carrito/items' && r.method == 'POST') {
+      if (clave == null) return _error(400, 'VALIDACION_ESQUEMA', 'Sin clave.');
+      if (claves[clave] != null) return claves[clave]!;
+      final id = (cuerpo as Map)['publicacionId'];
+      final oferta = cercanas.where((b) => b['publicacionId'] == id);
+      final http.Response respuesta;
+      if (oferta.isEmpty || oferta.first['bolsasDisponibles'] == 0) {
+        respuesta = _error(
+          409,
+          'STOCK_AGOTADO',
+          'Esta bolsa ya no está disponible',
+        );
+      } else if (retenidas >= maxRetenidas) {
+        respuesta = _error(
+          422,
+          'LIMITE_RETENCIONES_ALCANZADO',
+          'Ya tienes 3 bolsas retenidas; paga o libera una para continuar',
+        );
+      } else {
+        final b = oferta.first;
+        b['bolsasDisponibles'] = (b['bolsasDisponibles'] as int) - 1;
+        final comercio = b['comercio']['nombreComercial'];
+        var pedido = carrito
+            .where((p) => p['comercio']['nombreComercial'] == comercio)
+            .firstOrNull;
+        if (pedido == null) {
+          pedido = pedidoFalso(
+            'k${siguiente++}',
+            'RESERVADA',
+            comercio: comercio,
+            precios: const [],
+            retencionExpiraEn: clock.now().add(const Duration(minutes: 10)),
+          );
+          carrito.add(pedido);
+        }
+        pedido['items'] = <dynamic>[
+          ...pedido['items'] as List,
+          {
+            'itemId': 'i${siguiente++}',
+            'bolsaId': 'b${siguiente++}',
+            'publicacionId': id,
+            'categoria': b['categoria'],
+            'nombre': b['nombre'],
+            'precioRemate': b['precioRemate'],
+            'valorMinimoGarantizado': b['valorMinimoGarantizado'],
+            'estadoBolsa': 'RESERVADA',
+          },
+        ];
+        pedido['total'] = (pedido['total'] as int) + (b['precioRemate'] as int);
+        respuesta = _json(_carrito(), 201);
+      }
+      return claves[clave] = respuesta;
+    }
+    final item = RegExp(r'^/vecinos/me/carrito/items/([^/]+)$')
+        .firstMatch(ruta);
+    if (item != null && r.method == 'DELETE') {
+      for (final p in carrito) {
+        final items = p['items'] as List;
+        final i = items.indexWhere((x) => x['itemId'] == item[1]);
+        if (i < 0) continue;
+        p['total'] = (p['total'] as int) - (items[i]['precioRemate'] as int);
+        items.removeAt(i);
+        if (items.isEmpty) carrito.remove(p);
+        return _json(_carrito());
+      }
+      return _error(404, 'RECURSO_NO_ENCONTRADO', 'No se encontró el item.');
+    }
+    final pago = RegExp(r'^/vecinos/me/pedidos/([^/]+)/pago$').firstMatch(ruta);
+    if (pago != null && r.method == 'POST') {
+      if (clave == null) return _error(400, 'VALIDACION_ESQUEMA', 'Sin clave.');
+      if (claves[clave] != null) return claves[clave]!;
+      final c = cuerpo as Map;
+      final p = carrito.where((x) => x['pedidoId'] == pago[1]).firstOrNull;
+      if (pasarelaCaida) {
+        return _error(
+          503,
+          'PASARELA_NO_DISPONIBLE',
+          'La pasarela no está disponible. Reintenta con la misma clave.',
+        );
+      }
+      final http.Response respuesta;
+      if (p == null) {
+        respuesta = _error(
+          409,
+          'RETENCION_VENCIDA',
+          'Tu retención venció y las bolsas volvieron a la venta',
+        );
+      } else if ((c['aceptaciones'] as Map).values.any((v) => v != true) ||
+          (c['aceptaciones'] as Map).length != 7) {
+        respuesta = _error(
+          422,
+          'CONDICIONES_NO_ACEPTADAS',
+          'Debes aceptar las condiciones de compra para continuar',
+        );
+      } else {
+        respuesta = _json({
+          'sesionPagoId': 'ps_${pago[1]}',
+          'pedidoId': pago[1],
+          'numeroPedido': p['numeroPedido'],
+          'monto': p['total'],
+          'moneda': 'CLP',
+          'urlPago': 'https://pasarela.example/checkout/ps_${pago[1]}',
+          'expiraEn': p['retencionExpiraEn'],
+          'estado': 'CREADA',
+        }, 201);
+      }
+      return claves[clave] = respuesta;
+    }
+    final credencial = RegExp(r'^/vecinos/me/pedidos/([^/]+)/credencial$')
+        .firstMatch(ruta);
+    if (credencial != null) {
+      final id = credencial[1]!;
+      if (id == 'ajeno') {
+        return _error(403, 'RECURSO_AJENO', 'El pedido es de otro vecino.');
+      }
+      final p = rescates.where((x) => x['pedidoId'] == id).firstOrNull;
+      if (p == null) {
+        return _error(404, 'RECURSO_NO_ENCONTRADO', 'No existe.');
+      }
+      if (p['estado'] == 'RETIRADA' || p['estado'] == 'EXPIRADA_NO_SHOW') {
+        return _error(409, 'PEDIDO_RESUELTO', 'Este pedido ya fue resuelto.');
+      }
+      if (p['estado'] != 'CONFIRMADA') {
+        return _error(409, 'TRANSICION_NO_PERMITIDA', 'Sin pago confirmado.');
+      }
+      return _json(credenciales[id] ?? credencialFalsa(p));
+    }
+    final uno = RegExp(r'^/vecinos/me/pedidos/([^/]+)$').firstMatch(ruta);
+    if (uno != null) {
+      final id = uno[1]!;
+      if (id == 'ajeno') {
+        return _error(403, 'RECURSO_AJENO', 'El pedido es de otro vecino.');
+      }
+      final p = [
+        ...carrito,
+        ...rescates,
+      ].where((x) => x['pedidoId'] == id).firstOrNull;
+      return p == null
+          ? _error(404, 'RECURSO_NO_ENCONTRADO', 'No existe.')
+          : _json(p);
+    }
+    return null;
+  }
 
   int contar(String metodo, String ruta) => pedidos
       .where(
@@ -276,4 +462,28 @@ Map<String, dynamic> pedidoFalso(
   'reembolsos': reembolsos,
   'creadoEn': '2026-09-24T18:02:00-03:00',
   'actualizadoEn': '2026-09-24T18:02:00-03:00',
+};
+
+/// Credencial de retiro de un pedido pagado, con los datos del contrato.
+Map<String, dynamic> credencialFalsa(
+  Map<String, dynamic> pedido, {
+  String codigo = '482913',
+  DateTime? expiraEn,
+  bool venceAntes = false,
+}) => {
+  'credencialId': 'cr-${pedido['pedidoId']}',
+  'pedidoId': pedido['pedidoId'],
+  'numeroPedido': pedido['numeroPedido'],
+  'qrToken': 'eyJhbGciOiJFUzI1NiJ9.eyJwaWQiOiIke3BlZGlkb319.firma-$codigo',
+  'codigoRespaldo': codigo,
+  'emitidaEn': '2026-09-24T18:10:00-03:00',
+  'expiraEn': (expiraEn ?? clock.now().add(const Duration(hours: 3)))
+      .toUtc()
+      .toIso8601String(),
+  'vigenciaSegundos': 10800,
+  'comercio': pedido['comercio'],
+  'ventana': pedido['ventana'],
+  'items': pedido['items'],
+  'venceAntesDelLimiteRetiro': venceAntes,
+  'almacenamientoOffline': true,
 };

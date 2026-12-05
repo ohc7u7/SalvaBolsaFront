@@ -43,15 +43,29 @@ class ItemPedido {
     required this.nombre,
     required this.categoria,
     required this.precioRemate,
+    this.valorMinimoGarantizado = 0,
   });
   final String itemId, nombre, categoria;
-  final int precioRemate;
+  final int precioRemate, valorMinimoGarantizado;
 
   factory ItemPedido.fromJson(Map<String, dynamic> j) => ItemPedido(
     itemId: j['itemId'] as String,
     nombre: j['nombre'] as String,
     categoria: j['categoria'] as String,
     precioRemate: (j['precioRemate'] as num).toInt(),
+    valorMinimoGarantizado: (j['valorMinimoGarantizado'] as num?)?.toInt() ?? 0,
+  );
+}
+
+/// Cobro en la pasarela: PENDIENTE, APROBADO, RECHAZADO o VENCIDO.
+class InfoPago {
+  const InfoPago(this.estado, {this.pagoTardio = false});
+  final String estado;
+  final bool pagoTardio;
+
+  factory InfoPago.fromJson(Map<String, dynamic> j) => InfoPago(
+    j['estado'] as String,
+    pagoTardio: j['pagoTardio'] as bool? ?? false,
   );
 }
 
@@ -69,7 +83,9 @@ class Pedido {
     required this.inicio,
     required this.fin,
     required this.limiteRetiro,
+    this.corteCierre,
     this.retencionExpiraEn,
+    this.pago,
     required this.credencialDisponible,
     required this.reembolsos,
     required this.creadoEn,
@@ -82,6 +98,10 @@ class Pedido {
   final List<ItemPedido> items;
   final int total;
   final DateTime inicio, fin, limiteRetiro, creadoEn;
+
+  /// Cierre del local: desde ahí se aplica la regla No retiro 70/30.
+  final DateTime? corteCierre;
+  final InfoPago? pago;
 
   /// Solo mientras el pedido está en el carrito.
   final DateTime? retencionExpiraEn;
@@ -104,7 +124,9 @@ class Pedido {
       inicio: DateTime.parse(ventana['inicio'] as String),
       fin: DateTime.parse(ventana['fin'] as String),
       limiteRetiro: DateTime.parse(ventana['limiteRetiro'] as String),
+      corteCierre: _fecha(ventana['corteCierre']),
       retencionExpiraEn: _fecha(j['retencionExpiraEn']),
+      pago: j['pago'] == null ? null : InfoPago.fromJson(j['pago']),
       credencialDisponible: j['credencialDisponible'] as bool? ?? false,
       reembolsos: [
         for (final r in j['reembolsos'] as List? ?? const [])
