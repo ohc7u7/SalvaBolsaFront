@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -27,6 +28,15 @@ class ErrorApi implements Exception {
   final Map<String, String> detalles;
 }
 
+/// Si el servidor no contesta en este plazo, se avisa en vez de esperar sin fin.
+const esperaMaxima = Duration(seconds: 20);
+
+const errorSinRespuesta = ErrorApi(
+  0,
+  'SIN_RESPUESTA',
+  'El servidor no responde. Intenta de nuevo en un momento.',
+);
+
 const errorInesperado = ErrorApi(
   0,
   'ERROR_DESCONOCIDO',
@@ -38,13 +48,22 @@ ErrorApi comoErrorApi(Object fallo) =>
     fallo is ErrorApi ? fallo : errorInesperado;
 
 class Cliente {
-  Cliente(this.sesion, this.httpCliente, {String direccion = direccionApi})
-    : base = direccion.replaceFirst(RegExp(r'/+$'), '') {
+  Cliente(
+    this.sesion,
+    this.httpCliente, {
+    String direccion = direccionApi,
+    this.espera = esperaMaxima,
+  }) : base = direccion.replaceFirst(RegExp(r'/+$'), '') {
     sesion.renovador = _renovar;
   }
   final Sesion sesion;
   final http.Client httpCliente;
   final String base;
+  final Duration espera;
+
+  Future<http.Response> _enviar(http.BaseRequest solicitud) async =>
+      http.Response.fromStream(await httpCliente.send(solicitud));
+
   Future<dynamic> pedir(
     String ruta, {
     String metodo = 'GET',
@@ -65,9 +84,9 @@ class Cliente {
     }
     late http.Response respuesta;
     try {
-      respuesta = await http.Response.fromStream(
-        await httpCliente.send(solicitud),
-      );
+      respuesta = await _enviar(solicitud).timeout(espera);
+    } on TimeoutException {
+      throw errorSinRespuesta;
     } on http.ClientException {
       throw const ErrorApi(
         0,
@@ -122,9 +141,7 @@ class Cliente {
       final solicitud = http.Request('POST', Uri.parse('$base/auth/refresh'))
         ..headers['Content-Type'] = 'application/json; charset=utf-8'
         ..bodyBytes = utf8.encode(jsonEncode({'refreshToken': codigo}));
-      final respuesta = await http.Response.fromStream(
-        await httpCliente.send(solicitud),
-      );
+      final respuesta = await _enviar(solicitud).timeout(espera);
       if (respuesta.statusCode != 200) {
         return respuesta.statusCode >= 500
             ? Renovacion.sinConexion
@@ -135,6 +152,8 @@ class Cliente {
       return sesion.token == datos['accessToken']
           ? Renovacion.lista
           : Renovacion.rechazada;
+    } on TimeoutException {
+      return Renovacion.sinConexion;
     } on http.ClientException {
       return Renovacion.sinConexion;
     } catch (_) {
