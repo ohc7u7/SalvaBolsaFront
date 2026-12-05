@@ -21,6 +21,16 @@ class ApiDinero {
   final retiros = <Map<String, dynamic>>[];
   bool pendientesDeRetiro = false;
 
+  /// Resumen semanal (#43); null: la ruta responde 500.
+  Map<String, dynamic>? resumen = resumenFalso();
+
+  /// Movimientos (#45), del más reciente al más antiguo.
+  final movimientos = <Map<String, dynamic>>[];
+
+  /// Perfil del local (#10); su cuenta de abono es la del saldo.
+  final perfil = perfilLocalFalso();
+  final cambiosLocal = <Map<String, dynamic>>[];
+
   /// La próxima llamada falla sin conexión, después de llegar al servidor.
   bool cortarRespuesta = false;
   int restantes = 10, efectosEntrega = 0;
@@ -112,6 +122,30 @@ class ApiDinero {
       });
     }
 
+    if (ruta == '/comercios/me/finanzas/resumen-semanal') {
+      return resumen == null
+          ? _error(500, 'ERROR_INTERNO', 'Ocurrió un error inesperado.')
+          : _json(resumen);
+    }
+    if (ruta == '/comercios/me/finanzas/movimientos') {
+      final page = int.parse(r.url.queryParameters['page']!);
+      final size = int.parse(r.url.queryParameters['size']!);
+      return _json({
+        'items': movimientos.skip(page * size).take(size).toList(),
+        'meta': {
+          'page': page,
+          'size': size,
+          'totalItems': movimientos.length,
+          'totalPages': (movimientos.length + size - 1) ~/ size,
+        },
+      });
+    }
+    if (ruta == '/comercios/me' && r.method == 'GET') {
+      return _json({...perfil, 'cuentaAbono': ?saldo?['cuentaAbono']});
+    }
+    if (ruta == '/comercios/me' && r.method == 'PATCH') {
+      return _cambiarLocal(cuerpo as Map<String, dynamic>);
+    }
     if (ruta == '/comercios/me/finanzas/saldo') {
       return saldo == null
           ? _error(404, 'RECURSO_NO_ENCONTRADO', 'No se encontró la ruta.')
@@ -208,6 +242,51 @@ class ApiDinero {
     return _error(404, 'RECURSO_NO_ENCONTRADO', 'No se encontró la ruta.');
   }
 
+  http.Response _cambiarLocal(Map<String, dynamic> c) {
+    cambiosLocal.add(c);
+    if (c.isEmpty ||
+        c.values.any((v) => v == null) ||
+        (c['telefonoContacto'] != null &&
+            !RegExp(r'^\+569\d{8}$').hasMatch(c['telefonoContacto']))) {
+      return _error(400, 'VALIDACION_ESQUEMA', 'Datos inválidos.', {
+        for (final k in c.keys) k: '',
+      });
+    }
+    final restringidos = {
+      for (final k in ['direccion', 'comuna', 'horaCierre'])
+        if (c.containsKey(k) && c[k] != perfil[k]) k: '${c[k]}',
+    };
+    if (pendientesDeRetiro && restringidos.isNotEmpty) {
+      return _error(
+        409,
+        'CAMBIO_RESTRINGIDO',
+        'Hay operaciones pendientes que impiden estos cambios.',
+        restringidos,
+      );
+    }
+    if (c['direccion'] == 'Calle Falsa 123') {
+      return _error(
+        422,
+        'DIRECCION_NO_ENCONTRADA',
+        'No se pudo ubicar la dirección.',
+        {'direccion': 'Calle Falsa 123'},
+      );
+    }
+    final horario =
+        (c['horarioHabitualRetiro'] ?? perfil['horarioHabitualRetiro']) as Map;
+    final cierre = (c['horaCierre'] ?? perfil['horaCierre']) as String;
+    if ((horario['fin'] as String).compareTo(cierre) > 0) {
+      return _error(
+        422,
+        'HORARIO_POSTERIOR_AL_CIERRE',
+        'El horario habitual debe terminar a más tardar al cierre.',
+        {'horarioHabitualRetiro.fin': '${horario['fin']}'},
+      );
+    }
+    perfil.addAll(c);
+    return _json({...perfil, 'cuentaAbono': ?saldo?['cuentaAbono']});
+  }
+
   int contar(String metodo, String ruta) => pedidos
       .where(
         (r) =>
@@ -272,4 +351,63 @@ Map<String, dynamic> retiroFalso(
       'resultado': estado == 'FALLIDO_REVERTIDO' ? 'RECHAZADA' : 'ACEPTADA',
     },
   ],
+};
+
+Map<String, dynamic> perfilLocalFalso() => {
+  'comercioId': 'c1',
+  'rutComercial': '76543210-3',
+  'nombreComercial': 'Panadería Los Aromos',
+  'direccion': 'Av. Alemania 0845',
+  'comuna': 'TEMUCO',
+  'ubicacion': {'lat': -38.7359, 'lng': -72.5904},
+  'telefonoContacto': '+56991234567',
+  'horaCierre': '21:00',
+  'horarioHabitualRetiro': {'inicio': '19:00', 'fin': '20:15'},
+  'estado': 'ACTIVA',
+};
+
+/// Ejemplo de RF-12: retiro de $2.990 y No retiro de $3.490 → $5.433.
+Map<String, dynamic> resumenFalso() => {
+  'semanaInicio': '2026-11-30T00:00:00-03:00',
+  'semanaFin': '2026-12-06T23:59:59-03:00',
+  'ingresosBrutosLiberados': 5433,
+  'retirosValidados': {'cantidad': 1, 'montoLiberado': 2990},
+  'compensacionesNoRetiro': {
+    'cantidad': 1,
+    'montoPedidos': 3490,
+    'montoLiberado': 2443,
+  },
+  'bolsasVendidas': 3,
+  'bolsasRetiradas': 1,
+  'bolsasNoRetiradas': 1,
+  'retirosPendientesHoy': [
+    {
+      'pedidoId': 'pe1',
+      'numeroPedido': 'P-20261204-0184',
+      'vecinoNombre': 'Camila R.',
+      'cantidadBolsas': 2,
+      'total': 5980,
+      'ventana': {
+        'inicio': '2026-12-04T19:00:00-03:00',
+        'fin': '2026-12-04T20:15:00-03:00',
+        'limiteRetiro': '2026-12-04T20:30:00-03:00',
+        'corteCierre': '2026-12-04T21:00:00-03:00',
+      },
+    },
+  ],
+};
+
+Map<String, dynamic> movimientoFalso(
+  int n, {
+  String tipo = 'LIBERACION',
+  int monto = 2990,
+  String estado = 'DISPONIBLE',
+  bool conPedido = true,
+}) => {
+  'movimientoId': 'm$n',
+  'fecha': '2026-12-04T19:31:12-03:00',
+  'tipo': tipo,
+  if (conPedido) 'numeroPedido': 'P-20261204-${n.toString().padLeft(4, '0')}',
+  'monto': monto,
+  'estadoFondos': estado,
 };
