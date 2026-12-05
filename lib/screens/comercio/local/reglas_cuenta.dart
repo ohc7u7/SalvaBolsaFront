@@ -5,6 +5,45 @@ import '../../../services/formato.dart';
 const camposCuenta = ['titular', 'rut', 'banco', 'tipo', 'numero'];
 const maxTextoCuenta = 100;
 
+/// Bancos e instituciones de Chile que abren cuentas para abonos, con otros
+/// nombres por los que se los busca. El contrato recibe el nombre como texto.
+const bancosChile = <String, String>{
+  'Banco BICE': '',
+  'Banco BTG Pactual Chile': 'btg',
+  'Banco Consorcio': '',
+  'Banco de Chile': 'edwards citi',
+  'Banco de Crédito e Inversiones': 'bci',
+  'Banco del Estado de Chile': 'bancoestado cuentarut cuenta rut',
+  'Banco Falabella': 'cmr',
+  'Banco Internacional': '',
+  'Banco Itaú Chile': 'itau corpbanca',
+  'Banco Ripley': '',
+  'Banco Santander-Chile': 'santander',
+  'Banco Security': '',
+  'Coopeuch': 'cooperativa',
+  'HSBC Bank (Chile)': 'hsbc',
+  'Scotiabank Chile': 'scotiabank bbva',
+};
+
+String _sinTildes(String texto) => texto
+    .toLowerCase()
+    .replaceAll(RegExp('[áà]'), 'a')
+    .replaceAll(RegExp('[éè]'), 'e')
+    .replaceAll(RegExp('[íì]'), 'i')
+    .replaceAll(RegExp('[óò]'), 'o')
+    .replaceAll(RegExp('[úùü]'), 'u');
+
+/// Bancos que calzan con lo escrito, sin importar tildes ni mayúsculas.
+/// Vacío muestra todos.
+List<String> filtrarBancos(String escrito) {
+  final buscado = _sinTildes(escrito.trim());
+  return [
+    for (final MapEntry(key: nombre, value: otros) in bancosChile.entries)
+      if (buscado.isEmpty || _sinTildes('$nombre $otros').contains(buscado))
+        nombre,
+  ];
+}
+
 /// Errores por campo y, si no hay, los datos listos para el contrato.
 ({Map<String, String> errores, DatosCuentaAbono? datos}) validarCuenta({
   required String titular,
@@ -27,7 +66,10 @@ const maxTextoCuenta = 100;
       'rut':
           'Revisa el RUT: debe ser como 76543210-3, con su dígito '
           'verificador correcto.',
-    'banco': ?revisarTexto(banco, maxTextoCuenta, 'Escribe el banco.'),
+    if (banco.trim().isEmpty)
+      'banco': 'Elige el banco.'
+    else if (!bancosChile.containsKey(banco.trim()))
+      'banco': 'Elige un banco de la lista.',
     if (tipo == null) 'tipo': 'Elige el tipo de cuenta.',
     if (!RegExp(r'^\d{6,20}$').hasMatch(numeroLimpio))
       'numero': 'Escribe solo números, entre 6 y 20 dígitos.',

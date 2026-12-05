@@ -233,6 +233,78 @@ class Campo extends StatelessWidget {
 }
 
 /// Caja de texto con el aspecto de la web anterior.
+/// Campo de texto que filtra una lista mientras se escribe y la muestra
+/// entera al enfocarlo, para elegir con el ratón o el teclado.
+class CampoSugerencias extends StatelessWidget {
+  const CampoSugerencias({
+    super.key,
+    required this.controlador,
+    required this.foco,
+    required this.filtrar,
+    this.invalido = false,
+    this.pista,
+    this.alEnviar,
+  });
+  final TextEditingController controlador;
+  final FocusNode foco;
+  final List<String> Function(String escrito) filtrar;
+  final bool invalido;
+  final String? pista;
+  final VoidCallback? alEnviar;
+
+  @override
+  Widget build(BuildContext context) => RawAutocomplete<String>(
+    textEditingController: controlador,
+    focusNode: foco,
+    optionsBuilder: (valor) => filtrar(valor.text),
+    fieldViewBuilder: (context, c, f, enviar) => CampoTexto(
+      controlador: c,
+      foco: f,
+      invalido: invalido,
+      pista: pista,
+      sufijo: const Icon(Lucide.chevronDown, size: 20, color: verdeOscuro),
+      alEnviar: () {
+        enviar();
+        alEnviar?.call();
+      },
+    ),
+    optionsViewBuilder: (context, elegir, opciones) => Align(
+      alignment: Alignment.topLeft,
+      child: Material(
+        elevation: 4,
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(radio),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 300, maxWidth: 480),
+          child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            shrinkWrap: true,
+            children: [
+              for (final (i, o) in opciones.indexed)
+                Builder(
+                  builder: (context) {
+                    final marcada =
+                        AutocompleteHighlightedOption.of(context) == i;
+                    return InkWell(
+                      onTap: () => elegir(o),
+                      child: Container(
+                        color: marcada ? arena : null,
+                        constraints: const BoxConstraints(minHeight: 44),
+                        alignment: Alignment.centerLeft,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Text(o, style: letra(color: texto)),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class CampoTexto extends StatelessWidget {
   const CampoTexto({
     super.key,

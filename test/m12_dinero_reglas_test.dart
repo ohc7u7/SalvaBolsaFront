@@ -67,6 +67,22 @@ void main() {
     expect(m('OTRO'), 'del servidor');
   });
 
+  test('bancos: filtra sin tildes ni mayúsculas y exige uno de la lista', () {
+    expect(filtrarBancos(''), hasLength(bancosChile.length));
+    expect(filtrarBancos('ITAU'), ['Banco Itaú Chile']);
+    expect(filtrarBancos('bancoestado'), ['Banco del Estado de Chile']);
+    expect(filtrarBancos('bci'), ['Banco de Crédito e Inversiones']);
+    expect(filtrarBancos('zzz'), isEmpty);
+    final otro = validarCuenta(
+      titular: 'Ana',
+      rut: '76543210-3',
+      banco: 'Mi banco',
+      tipo: 'VISTA',
+      numero: '123456',
+    );
+    expect(otro.errores, {'banco': 'Elige un banco de la lista.'});
+  });
+
   test('cuenta de abono: errores por campo y datos limpios', () {
     final mal = validarCuenta(
       titular: '  ',
