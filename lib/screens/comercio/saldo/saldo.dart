@@ -16,6 +16,17 @@ import '../../../widgets/piezas.dart';
 import '../piezas_dinero.dart';
 
 const rutaSaldo = '/comercio/saldo', rutaLocal = '/comercio/local';
+
+/// Saldo con las páginas de retiros y de movimientos (desde 0). En la
+/// dirección se cuentan desde 1: "?pagina=2&movimientos=3".
+String rutaSaldoEn({int retiros = 0, int movimientos = 0}) => Uri(
+  path: rutaSaldo,
+  queryParameters: {
+    if (retiros > 0) 'pagina': '${retiros + 1}',
+    if (movimientos > 0) 'movimientos': '${movimientos + 1}',
+  },
+).toString().replaceFirst(RegExp(r'\?$'), '');
+
 String rutaRetiroFondos(String id) =>
     '$rutaSaldo/retiros/${Uri.encodeComponent(id)}';
 
@@ -48,10 +59,13 @@ class PaginaSaldo extends StatefulWidget {
     required this.cliente,
     required this.avisos,
     this.pagina = 0,
+    this.paginaMovimientos = 0,
   });
   final Cliente cliente;
   final Avisos avisos;
-  final int pagina;
+
+  /// Páginas de retiros y de movimientos, desde 0.
+  final int pagina, paginaMovimientos;
   @override
   State<PaginaSaldo> createState() => _PaginaSaldoState();
 }
@@ -59,8 +73,9 @@ class PaginaSaldo extends StatefulWidget {
 class _PaginaSaldoState extends State<PaginaSaldo> {
   Saldo? saldo;
   PaginaRetirosFondos? retiros;
-  ErrorApi? errorSaldo, errorRetiros;
-  bool cargandoSaldo = true, cargandoRetiros = true;
+  PaginaMovimientos? movimientos;
+  ErrorApi? errorSaldo, errorRetiros, errorMovimientos;
+  bool cargandoSaldo = true, cargandoRetiros = true, cargandoMovimientos = true;
   bool confirmando = false, enviando = false;
   String? errorRetiro, clave;
   Timer? reloj;
@@ -80,10 +95,41 @@ class _PaginaSaldoState extends State<PaginaSaldo> {
   void didUpdateWidget(PaginaSaldo anterior) {
     super.didUpdateWidget(anterior);
     if (anterior.pagina != widget.pagina) cargarRetiros();
+    if (anterior.paginaMovimientos != widget.paginaMovimientos) {
+      cargarMovimientos();
+    }
   }
 
-  Future<void> cargar({bool silencioso = false}) =>
-      Future.wait([cargarSaldo(silencioso), cargarRetiros(silencioso)]);
+  Future<void> cargar({bool silencioso = false}) => Future.wait([
+    cargarSaldo(silencioso),
+    cargarRetiros(silencioso),
+    cargarMovimientos(silencioso),
+  ]);
+
+  Future<void> cargarMovimientos([bool silencioso = false]) async {
+    final pagina = widget.paginaMovimientos;
+    if (!silencioso) {
+      setState(() {
+        cargandoMovimientos = true;
+        errorMovimientos = null;
+      });
+    }
+    try {
+      final datos = await widget.cliente.listarMovimientos(pagina: pagina);
+      if (mounted && pagina == widget.paginaMovimientos) {
+        setState(() {
+          movimientos = datos;
+          errorMovimientos = null;
+        });
+      }
+    } catch (fallo) {
+      if (mounted && (!silencioso || movimientos == null)) {
+        setState(() => errorMovimientos = comoErrorApi(fallo));
+      }
+    } finally {
+      if (mounted) setState(() => cargandoMovimientos = false);
+    }
+  }
 
   Future<void> cargarSaldo([bool silencioso = false]) async {
     if (!silencioso) {
@@ -219,91 +265,73 @@ class _PaginaSaldoState extends State<PaginaSaldo> {
         reintentar: cargarRetiros,
         child: retiros == null ? const SizedBox.shrink() : _historial(),
       ),
+      const SizedBox(height: 40),
+      Titulo('Movimientos', tamano: 24, nivel: 2),
+      const SizedBox(height: 8),
+      Text(
+        'Del más reciente al más antiguo.',
+        style: letra(color: textoSuave, alto: 1.6),
+      ),
+      const SizedBox(height: 20),
+      EstadoCarga(
+        cargando: cargandoMovimientos && movimientos == null,
+        error: errorMovimientos,
+        reintentar: cargarMovimientos,
+        child: movimientos == null ? const SizedBox.shrink() : _movimientos(),
+      ),
     ],
   );
 
-  Widget _cifras(Saldo s) {
-    Widget cifra(
-      String nombre,
-      int monto,
-      String ayuda, {
-      bool oscura = false,
-    }) {
-      final color = oscura ? Colors.white : verdeOscuro;
-      return MergeSemantics(
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: oscura ? verde : Colors.white,
-            border: Border.all(color: oscura ? verde : borde),
-            borderRadius: BorderRadius.circular(radioGrande),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(nombre, style: letra(color: color, peso: 600, alto: 1.6)),
-              const SizedBox(height: 8),
-              Text(
-                pesos(monto),
-                style: letra(
-                  titulo: true,
-                  tamano: 32,
-                  peso: 650,
-                  alto: 1.2,
-                  color: color,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                ayuda,
-                style: letra(
-                  tamano: 15,
-                  color: oscura ? Colors.white : textoSuave,
-                  alto: 1.5,
-                ),
-              ),
-            ],
-          ),
-        ),
+  Widget _movimientos() {
+    final m = movimientos!;
+    if (m.items.isEmpty) {
+      return Text(
+        widget.paginaMovimientos == 0
+            ? 'Aún no tienes movimientos. Aparecen cuando vendes bolsas.'
+            : 'No hay movimientos en esta página.',
+        style: letra(color: textoSuave, alto: 1.6),
       );
     }
-
-    final partes = [
-      cifra(
-        'Disponible',
-        s.disponible,
-        'Puedes retirarlo a tu cuenta.',
-        oscura: true,
-      ),
-      cifra(
-        'En custodia',
-        s.enCustodia,
-        'Pedidos pagados que aún no se retiran.',
-      ),
-      if (s.enTransferencia > 0)
-        cifra(
-          'En transferencia',
-          s.enTransferencia,
-          'Retiro pedido que aún no llega a tu cuenta.',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final mov in m.items) ...[
+          FilaMovimiento(mov),
+          const SizedBox(height: 12),
+        ],
+        Paginacion(
+          pagina: widget.paginaMovimientos + 1,
+          total: m.totalPaginas,
+          ir: (p) => rutaSaldoEn(retiros: widget.pagina, movimientos: p - 1),
         ),
-      cifra('Total transferido', s.totalTransferido, 'Ya llegó a tu cuenta.'),
-    ];
-    return LayoutBuilder(
-      builder: (_, medidas) {
-        final columnas = medidas.maxWidth < 560
-            ? 1
-            : medidas.maxWidth < 900
-            ? 2
-            : partes.length;
-        final ancho = (medidas.maxWidth - 20 * (columnas - 1)) / columnas;
-        return Wrap(
-          spacing: 20,
-          runSpacing: 20,
-          children: [for (final p in partes) SizedBox(width: ancho, child: p)],
-        );
-      },
+      ],
     );
   }
+
+  Widget _cifras(Saldo s) => CuadriculaCifras([
+    Cifra(
+      'Disponible',
+      pesos(s.disponible),
+      'Puedes retirarlo a tu cuenta.',
+      oscura: true,
+    ),
+    Cifra(
+      'En custodia',
+      pesos(s.enCustodia),
+      'Pedidos pagados que aún no se retiran.',
+    ),
+    if (s.enTransferencia > 0)
+      Cifra(
+        'En transferencia',
+        pesos(s.enTransferencia),
+        'Retiro pedido que aún no llega a tu cuenta.',
+      ),
+    Cifra(
+      'Total transferido',
+      pesos(s.totalTransferido),
+      'Ya llegó a tu cuenta.',
+    ),
+  ]);
 
   Widget _retirar() {
     final s = saldo;
@@ -395,9 +423,12 @@ class _PaginaSaldoState extends State<PaginaSaldo> {
           const SizedBox(height: 16),
         ],
         Paginacion(
-          pagina: widget.pagina,
+          pagina: widget.pagina + 1,
           total: r.totalPaginas,
-          ir: (p) => p == 0 ? rutaSaldo : '$rutaSaldo?pagina=$p',
+          ir: (p) => rutaSaldoEn(
+            retiros: p - 1,
+            movimientos: widget.paginaMovimientos,
+          ),
         ),
       ],
     );
@@ -460,6 +491,71 @@ class _FilaRetiro extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Un movimiento: tipo, fecha, pedido, monto con signo y estado de fondos.
+class FilaMovimiento extends StatelessWidget {
+  const FilaMovimiento(this.m, {super.key});
+  final Movimiento m;
+  @override
+  Widget build(BuildContext context) {
+    final entra = m.monto >= 0;
+    return MergeSemantics(
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(maxWidth: 780),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: borde),
+          borderRadius: BorderRadius.circular(radio),
+        ),
+        child: Wrap(
+          spacing: 20,
+          runSpacing: 10,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tiposMovimiento[m.tipo] ?? m.tipo,
+                  style: letra(peso: 600, alto: 1.5),
+                ),
+                Text(
+                  [
+                    fechaHora(m.fecha),
+                    if (m.numeroPedido case final n?) 'Pedido $n',
+                  ].join(' · '),
+                  style: letra(tamano: 15, color: textoSuave, alto: 1.5),
+                ),
+              ],
+            ),
+            Wrap(
+              spacing: 12,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  entra ? '+${pesos(m.monto)}' : pesos(m.monto),
+                  style: letra(
+                    tamano: 18,
+                    peso: 650,
+                    color: entra ? verdeOscuro : cafe,
+                  ),
+                ),
+                Insignia(
+                  estadosFondos[m.estadoFondos] ?? m.estadoFondos,
+                  alerta: m.estadoFondos == 'REEMBOLSADO',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Detalle de un retiro de fondos con sus intentos (#obtenerRetiroFondos).

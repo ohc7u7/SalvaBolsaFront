@@ -81,3 +81,79 @@ class Insignia extends StatelessWidget {
     ),
   );
 }
+
+/// Cifra grande con su nombre y una ayuda; la oscura es la principal.
+class Cifra extends StatelessWidget {
+  const Cifra(
+    this.nombre,
+    this.valor,
+    this.ayuda, {
+    super.key,
+    this.oscura = false,
+  });
+  final String nombre, valor, ayuda;
+  final bool oscura;
+  @override
+  Widget build(BuildContext context) {
+    final color = oscura ? Colors.white : verdeOscuro;
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: oscura ? verde : Colors.white,
+          border: Border.all(color: oscura ? verde : borde),
+          borderRadius: BorderRadius.circular(radioGrande),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(nombre, style: letra(color: color, peso: 600, alto: 1.6)),
+            const SizedBox(height: 8),
+            Text(
+              valor,
+              style: letra(
+                titulo: true,
+                tamano: 32,
+                peso: 650,
+                alto: 1.2,
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              ayuda,
+              style: letra(
+                tamano: 15,
+                color: oscura ? Colors.white : textoSuave,
+                alto: 1.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Cifras en columnas: una en teléfonos, dos en tabletas y todas en una fila
+/// en pantallas anchas.
+class CuadriculaCifras extends StatelessWidget {
+  const CuadriculaCifras(this.cifras, {super.key});
+  final List<Widget> cifras;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, medidas) {
+      final columnas = medidas.maxWidth < 560
+          ? 1
+          : medidas.maxWidth < 900
+          ? 2
+          : cifras.length;
+      final ancho = (medidas.maxWidth - 20 * (columnas - 1)) / columnas;
+      return Wrap(
+        spacing: 20,
+        runSpacing: 20,
+        children: [for (final c in cifras) SizedBox(width: ancho, child: c)],
+      );
+    },
+  );
+}

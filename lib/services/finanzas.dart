@@ -8,6 +8,20 @@ extension Finanzas on Cliente {
   Future<Saldo> obtenerSaldo() async =>
       Saldo.fromJson(await pedir('/comercios/me/finanzas/saldo'));
 
+  /// Semana en curso (lunes a domingo) y retiros pendientes de hoy (#43).
+  Future<ResumenSemanal> obtenerResumenSemanal() async =>
+      ResumenSemanal.fromJson(
+        await pedir('/comercios/me/finanzas/resumen-semanal'),
+      );
+
+  /// Movimientos del más reciente al más antiguo (#45).
+  Future<PaginaMovimientos> listarMovimientos({
+    int pagina = 0,
+    int tamano = 20,
+  }) async => PaginaMovimientos.fromJson(
+    await pedir('/comercios/me/finanzas/movimientos?page=$pagina&size=$tamano'),
+  );
+
   Future<PaginaRetirosFondos> listarRetirosFondos({
     int pagina = 0,
     int tamano = 20,
