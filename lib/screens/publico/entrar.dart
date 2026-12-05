@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +8,7 @@ import '../../services/cliente.dart';
 import '../../widgets/formulario.dart';
 import '../../widgets/iconos.dart';
 import '../../widgets/piezas.dart';
+import 'piezas_cuentas.dart';
 
 final _correo = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -176,8 +178,37 @@ class _PaginaEntrarState extends State<PaginaEntrar> {
                     ancho: true,
                     alPulsar: enviando ? null : enviar,
                   ),
+                  const Enlace(
+                    '¿Olvidaste tu contraseña?',
+                    '/recuperar-password',
+                  ),
                 ],
               ),
+            ),
+            const SizedBox(height: 16),
+            const Titulo('¿No tienes cuenta?', tamano: 22, nivel: 2),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                Boton(
+                  'Crear cuenta',
+                  icono: Lucide.user,
+                  variante: Variante.claro,
+                  alPulsar: () => context.go('/registro/vecino'),
+                ),
+                Boton(
+                  'Registrar mi comercio',
+                  icono: Lucide.store,
+                  variante: Variante.claro,
+                  alPulsar: () => context.go('/registro/comercio'),
+                ),
+              ],
+            ),
+            const Enlace(
+              '¿No te llegó el correo para confirmar tu cuenta?',
+              '/verificar-correo',
             ),
           ],
         ),

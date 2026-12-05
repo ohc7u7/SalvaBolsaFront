@@ -161,8 +161,99 @@ class ApiFalsa {
       }
       return _json(p);
     }
+    if (ruta.startsWith('/auth/')) return _cuentas(ruta, cuerpo);
     return _error(404, 'NO_ENCONTRADO', 'Ruta desconocida.');
   });
+
+  /// Cuentas (RF-01, RF-02 y RF-04): correos y RUT ya registrados y códigos
+  /// de enlace con su estado (VIGENTE, USADO o VENCIDO).
+  final correos = <String>{'usado@correo.cl'};
+  final ruts = <String>{'76543210-3'};
+  final enlaces = <String, String>{};
+  static const generico =
+      'Si el correo está registrado, recibirás un enlace en los próximos '
+      'minutos';
+
+  http.Response _errorCampo(int estado, String codigo, String campo) => _json({
+    'code': codigo,
+    'message': 'Mensaje del servidor',
+    'details': [
+      {'campo': campo, 'motivo': 'motivo', 'valor': '***'},
+    ],
+  }, estado);
+
+  http.Response _enlace(String? token, http.Response Function() bien) {
+    final estado = enlaces[token];
+    if (estado == null) {
+      return _error(404, 'RECURSO_NO_ENCONTRADO', 'No se encontró el enlace.');
+    }
+    if (estado == 'USADO') {
+      return _error(409, 'ENLACE_YA_USADO', 'Este enlace ya fue utilizado');
+    }
+    if (estado == 'VENCIDO') {
+      return _error(422, 'ENLACE_EXPIRADO', 'El enlace ha expirado');
+    }
+    enlaces[token!] = 'USADO';
+    return bien();
+  }
+
+  http.Response _cuentas(String ruta, dynamic cuerpo) {
+    final datos = (cuerpo ?? {}) as Map<String, dynamic>;
+    switch (ruta) {
+      case '/auth/registro/vecino':
+        if (correos.contains(datos['email'])) {
+          return _errorCampo(409, 'EMAIL_YA_REGISTRADO', 'email');
+        }
+        correos.add(datos['email'] as String);
+        return _json({
+          'usuarioId': 'v9',
+          'email': datos['email'],
+          'rol': 'VECINO',
+          'estado': 'PENDIENTE_VERIFICACION',
+          'creadoEn': '2026-12-04T17:05:00-03:00',
+        }, 201);
+      case '/auth/registro/comercio':
+        if (ruts.contains(datos['rutComercial'])) {
+          return _errorCampo(409, 'RUT_YA_REGISTRADO', 'rutComercial');
+        }
+        final local = datos['local'] as Map;
+        if ((local['direccion'] as String).contains('Inexistente')) {
+          return _errorCampo(422, 'DIRECCION_NO_ENCONTRADA', 'local.direccion');
+        }
+        ruts.add(datos['rutComercial'] as String);
+        return _json({
+          'usuarioId': 'c9',
+          'comercioId': 'k9',
+          'rol': 'COMERCIANTE',
+          'estado': 'ACTIVA',
+          'nombreComercial': local['nombreComercial'],
+          'comuna': local['comuna'],
+          'ubicacion': {'lat': -38.73, 'lng': -72.6},
+          'creadoEn': '2026-12-04T17:05:00-03:00',
+        }, 201);
+      case '/auth/verificacion-email/confirmar':
+        return _enlace(
+          datos['token'] as String?,
+          () => _json({
+            'usuarioId': 'v9',
+            'email': 'nuevo@correo.cl',
+            'rol': 'VECINO',
+            'estado': 'ACTIVA',
+            'creadoEn': '2026-12-04T17:05:00-03:00',
+          }),
+        );
+      case '/auth/verificacion-email/reenviar':
+      case '/auth/password/recuperacion':
+        return _json({'mensaje': generico}, 202);
+      case '/auth/password/restablecer':
+        final clave = datos['nuevaPassword'] as String;
+        if (clave.length < 8) {
+          return _errorCampo(422, 'PASSWORD_NO_CUMPLE', 'password');
+        }
+        return _enlace(datos['token'] as String?, () => http.Response('', 204));
+    }
+    return _error(404, 'NO_ENCONTRADO', 'Ruta desconocida.');
+  }
 
   int contar(String metodo, String ruta) => pedidos
       .where(
