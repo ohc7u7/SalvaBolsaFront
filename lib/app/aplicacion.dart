@@ -19,10 +19,15 @@ import '../screens/publico/recuperar_password.dart';
 import '../screens/publico/registro_comercio.dart';
 import '../screens/publico/registro_vecino.dart';
 import '../screens/publico/verificar_correo.dart';
+import '../screens/vecino/compra/carrito.dart';
+import '../screens/vecino/compra/pago.dart';
+import '../screens/vecino/compra/reglas_compra.dart';
+import '../screens/vecino/compra/resultado.dart';
 import '../screens/vecino/descubrir/filtros.dart';
 import '../screens/vecino/descubrir/pagina_descubrir.dart';
 import '../screens/vecino/perfil/editar_perfil.dart';
 import '../screens/vecino/perfil/perfil.dart';
+import '../screens/vecino/rescates/credencial.dart';
 import '../screens/vecino/rescates/reglas_rescates.dart';
 import '../screens/vecino/rescates/rescates.dart';
 import '../services/perfil_vecino.dart';
@@ -56,6 +61,7 @@ class _AplicacionState extends State<Aplicacion> {
   late final cliente = Cliente(sesion, transporte);
   late final perfil = PerfilVecino(cliente);
   final avisos = Avisos();
+  final marcas = MarcasPago();
   final visitas = _Visitas();
   late final router = GoRouter(
     observers: [visitas],
@@ -212,6 +218,27 @@ class _AplicacionState extends State<Aplicacion> {
         return PaginaRetiroFondos(key: ValueKey(id), cliente: cliente, id: id!);
       case rutaLocal:
         return PaginaLocal(cliente: cliente, avisos: avisos);
+      case rutaCarrito:
+        return PaginaCarrito(cliente: cliente);
+      case '/vecino/carrito/:id/pago':
+        return PaginaPago(
+          key: ValueKey(id),
+          cliente: cliente,
+          pedidoId: id!,
+          marcas: marcas,
+        );
+      case '/vecino/carrito/:id/resultado':
+        return PaginaResultadoPago(
+          key: ValueKey(id),
+          cliente: cliente,
+          pedidoId: id!,
+        );
+      case '/vecino/rescates/:id/credencial':
+        return PaginaCredencial(
+          key: ValueKey(id),
+          cliente: cliente,
+          pedidoId: id!,
+        );
       case rutaPerfil:
         return PaginaPerfil(perfil: perfil);
       case '/vecino/perfil/datos':

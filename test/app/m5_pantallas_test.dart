@@ -78,7 +78,9 @@ void main() {
     expect(find.text('Ver credencial de retiro'), findsOneWidget);
     await pulsar(t, find.text('Ver credencial de retiro'));
     expect(find.text('Credencial de retiro'), findsWidgets);
-    expect(find.text('Estamos preparando esta sección.'), findsOneWidget);
+    expect(find.text('Código de respaldo'), findsOneWidget);
+    expect(find.text('482913'), findsOneWidget);
+    expect(api.contar('GET', '/vecinos/me/pedidos/a2/credencial'), 1);
   });
 
   testWidgets('se actualiza cada 30 s mientras la página está a la vista', (

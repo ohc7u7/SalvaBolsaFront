@@ -58,6 +58,7 @@ class Cliente {
     final solicitud = http.Request(metodo, Uri.parse(base + ruta))
       ..headers.addAll(cabeceras);
     if (token != null) solicitud.headers['Authorization'] = 'Bearer $token';
+    solicitud.headers.addAll(cabeceras);
     if (cuerpo != null) {
       solicitud.headers['Content-Type'] = 'application/json; charset=utf-8';
       solicitud.bodyBytes = utf8.encode(jsonEncode(cuerpo));

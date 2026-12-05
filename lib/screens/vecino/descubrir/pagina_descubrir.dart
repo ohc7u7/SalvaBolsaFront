@@ -482,7 +482,11 @@ class _PaginaDescubrirState extends State<PaginaDescubrir> {
                 ),
                 const SizedBox(height: 16),
                 if (pagina.items.isNotEmpty)
-                  _Tarjetas(pagina.items)
+                  _Tarjetas(
+                    pagina.items,
+                    cliente: widget.cliente,
+                    rol: widget.rol,
+                  )
                 else
                   _vacio(pagina),
                 if (pagina.items.isNotEmpty && pagina.totalPaginas > 1)
@@ -637,7 +641,9 @@ class _Vacio extends StatelessWidget {
 
 /// Tarjetas en columnas de al menos 320 px; las de una fila miden lo mismo.
 class _Tarjetas extends StatelessWidget {
-  const _Tarjetas(this.lista);
+  const _Tarjetas(this.lista, {required this.cliente, required this.rol});
+  final Cliente cliente;
+  final String? rol;
   final List<BolsaCercana> lista;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -663,7 +669,12 @@ class _Tarjetas extends StatelessWidget {
                     if (i > 0) const SizedBox(width: espacio),
                     SizedBox(
                       width: ancho,
-                      child: TarjetaBolsa(b, key: ValueKey(b.publicacionId)),
+                      child: TarjetaBolsa(
+                        b,
+                        key: ValueKey(b.publicacionId),
+                        cliente: cliente,
+                        rol: rol,
+                      ),
                     ),
                   ],
                 ],
