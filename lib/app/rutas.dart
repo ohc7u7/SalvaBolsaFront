@@ -24,6 +24,7 @@ const paginas = {
   '/comercio/bolsas': 'Bolsas',
   '/comercio/bolsas/:id/similar': 'Crear una bolsa similar',
   '/comercio/saldo': 'Saldo y retiro de fondos',
+  '/comercio/saldo/retiros/:id': 'Retiro de fondos',
   '/comercio/local': 'Perfil del local',
   '/comercio/validar': 'Validar retiro',
   '/comercio/ayuda': 'Ayuda',

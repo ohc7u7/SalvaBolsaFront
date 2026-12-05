@@ -15,12 +15,16 @@ class ErrorApi implements Exception {
     this.codigo,
     this.mensaje, {
     this.campos = const [],
+    this.detalles = const {},
   });
   final int estado;
   final String codigo, mensaje;
 
   /// Campos que el servidor señala en `details` ("email", "local.direccion").
   final List<String> campos;
+
+  /// Detalles del error (`details` del contrato): campo → valor.
+  final Map<String, String> detalles;
 }
 
 const errorInesperado = ErrorApi(
@@ -46,11 +50,13 @@ class Cliente {
     String metodo = 'GET',
     Object? cuerpo,
     bool autenticado = true,
+    Map<String, String> cabeceras = const {},
   }) async {
     if (autenticado) await sesion.esperarRenovacion();
     final token = autenticado ? sesion.token : null;
     if (token != null) sesion.actividad();
-    final solicitud = http.Request(metodo, Uri.parse(base + ruta));
+    final solicitud = http.Request(metodo, Uri.parse(base + ruta))
+      ..headers.addAll(cabeceras);
     if (token != null) solicitud.headers['Authorization'] = 'Bearer $token';
     if (cuerpo != null) {
       solicitud.headers['Content-Type'] = 'application/json; charset=utf-8';
@@ -97,6 +103,12 @@ class Cliente {
             for (final d in detalles)
               if (d is Map && d['campo'] is String) d['campo'] as String,
         ],
+        detalles: {
+          if (detalles is List)
+            for (final d in detalles)
+              if (d is Map && d['campo'] is String)
+                d['campo'] as String: '${d['valor'] ?? ''}',
+        },
       );
     }
     return datos;
