@@ -194,7 +194,18 @@ class _SeccionCuentaAbonoState extends State<SeccionCuentaAbono> {
           corto: true,
         ),
         const SizedBox(height: 28),
-        texto('banco', 'Banco', banco),
+        Campo(
+          nombre: 'Banco',
+          ayuda: 'Escribe para buscar o elige de la lista.',
+          error: errores['banco'],
+          child: CampoSugerencias(
+            controlador: banco,
+            foco: focos['banco']!,
+            filtrar: filtrarBancos,
+            pista: 'Ej.: Banco de Chile',
+            invalido: errores.containsKey('banco'),
+          ),
+        ),
         const SizedBox(height: 28),
         Campo(
           nombre: 'Tipo de cuenta',
