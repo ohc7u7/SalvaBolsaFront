@@ -128,6 +128,7 @@ void main() {
     test('explica los reembolsos', () {
       expect(tituloReembolso('NO_RETIRO_30'), 'Reembolso (30 %)');
       expect(tituloReembolso('PAGO_TARDIO_100'), 'Reembolso (100 %)');
+      expect(tituloReembolso('COBRO_DUPLICADO_100'), 'Reembolso (100 %)');
       expect(estadoReembolso('SOLICITADO', null), 'Devolución en proceso');
       expect(estadoReembolso('REINTENTANDO', null), 'Devolución en proceso');
       expect(estadoReembolso('FALLIDO', null), 'No se pudo devolver');

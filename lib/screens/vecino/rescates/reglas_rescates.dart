@@ -78,7 +78,11 @@ String textoTotal(String estado) => switch (estado) {
   _ => 'Pagado',
 };
 
-const _porcentajes = {'NO_RETIRO_30': ' (30 %)', 'PAGO_TARDIO_100': ' (100 %)'};
+const _porcentajes = {
+  'NO_RETIRO_30': ' (30 %)',
+  'PAGO_TARDIO_100': ' (100 %)',
+  'COBRO_DUPLICADO_100': ' (100 %)',
+};
 
 String tituloReembolso(String motivo) =>
     'Reembolso${_porcentajes[motivo] ?? ''}';

@@ -21,7 +21,7 @@ class Reembolso {
     this.completadoEn,
   });
 
-  /// NO_RETIRO_30 o PAGO_TARDIO_100.
+  /// NO_RETIRO_30, PAGO_TARDIO_100 o COBRO_DUPLICADO_100.
   final String reembolsoId, motivo, estado;
 
   /// Pesos chilenos, sin decimales.
