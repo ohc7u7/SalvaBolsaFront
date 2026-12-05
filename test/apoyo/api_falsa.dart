@@ -119,6 +119,14 @@ class ApiFalsa {
     }
 
     if (ruta == '/publicaciones/cercanas') return _cercanas(r);
+    if (ruta == '/comercios/me' && r.method == 'GET') {
+      return horario == null
+          ? _error(404, 'RECURSO_NO_ENCONTRADO', 'No existe.')
+          : _json(horario);
+    }
+    if (ruta.startsWith('/comercios/me/publicaciones')) {
+      return _publicaciones(r, ruta, cuerpo);
+    }
 
     const base = '/comercios/me/plantillas';
     if (ruta == base && r.method == 'GET') {
@@ -253,6 +261,147 @@ class ApiFalsa {
         return _enlace(datos['token'] as String?, () => http.Response('', 204));
     }
     return _error(404, 'NO_ENCONTRADO', 'Ruta desconocida.');
+  }
+
+  /// Perfil del local (#10). Null: la ruta no responde, como en develop.
+  Map<String, dynamic>? horario;
+
+  /// Publicaciones propias (#19–23) por id; "ajena" es de otro comercio.
+  final publicadas = <String, Map<String, dynamic>>{};
+  final _porClave = <String, String>{};
+
+  // Reglas de RF-08 a RF-11 que usa la web. La hora del servidor es 12:00
+  // del 4 de diciembre y el local cierra a las 21:00.
+  http.Response _publicaciones(http.Request r, String ruta, dynamic cuerpo) {
+    const base = '/comercios/me/publicaciones';
+    if (r.method == 'POST' &&
+        (ruta == base || ruta == '$base/previsualizacion')) {
+      final d = cuerpo as Map<String, dynamic>;
+      final p = plantillas[d['plantillaId']];
+      if (p == null) return _error(404, 'RECURSO_NO_ENCONTRADO', 'No existe.');
+      if (p['archivada'] == true) {
+        return _error(409, 'TRANSICION_NO_PERMITIDA', 'Está archivada.');
+      }
+      final valor = d['valorMinimoGarantizado'] as int;
+      final precio = d['precioRemate'] as int;
+      if (precio * 2 > valor) {
+        return _error(422, 'DESCUENTO_INSUFICIENTE', 'Descuento bajo.');
+      }
+      final fin = d['ventanaFin'] as String;
+      if (fin.compareTo('2026-12-04T12:00') <= 0) {
+        return _error(422, 'VENTANA_INVALIDA', 'Horario inválido.');
+      }
+      if (fin.substring(11, 16).compareTo('21:00') > 0) {
+        return _error(
+          422,
+          'VENTANA_POSTERIOR_AL_CIERRE',
+          'Posterior a la hora de cierre.',
+        );
+      }
+      final cantidad = d['cantidad'] as int;
+      final ventana = {
+        'inicio': d['ventanaInicio'],
+        'fin': fin,
+        'limiteRetiro': '2026-12-04T20:30:00-03:00',
+        'corteCierre': '2026-12-04T21:00:00-03:00',
+      };
+      final resumen = {
+        'plantillaId': d['plantillaId'],
+        'nombre': p['nombre'],
+        'categoria': p['categoria'],
+      };
+      if (ruta != base) {
+        return _json({
+          'borrador': d,
+          'plantilla': resumen,
+          'descuentoPorcentaje': ((valor - precio) * 100 / valor).round(),
+          'ahorroMinimo': valor - precio,
+          'ventana': ventana,
+          'totalPotencial': cantidad * precio,
+          'comisionPorcentaje': 0,
+        });
+      }
+      if (d['declaracionSanitaria'] != true) {
+        return _error(422, 'DECLARACION_SANITARIA_REQUERIDA', 'Falta.');
+      }
+      final clave = r.headers['X-Idempotency-Key'];
+      final repetida = _porClave[clave];
+      if (repetida != null) return _json(publicadas[repetida], 201);
+      final id = 'n${siguiente++}';
+      if (clave != null) _porClave[clave] = id;
+      publicadas[id] = {
+        'publicacionId': id,
+        'plantilla': resumen,
+        'precioRemate': precio,
+        'valorMinimoGarantizado': valor,
+        'descuentoPorcentaje': ((valor - precio) * 100 / valor).round(),
+        'ventana': ventana,
+        'conteo': {
+          'total': cantidad,
+          'disponible': cantidad,
+          'reservada': 0,
+          'retirada': 0,
+          'expirada': 0,
+          'despublicada': 0,
+        },
+        'ventaAbierta': true,
+        'totalPotencial': cantidad * precio,
+        'pedidosConfirmados': <Object>[],
+        'creadaEn': '2026-12-04T12:00:00-03:00',
+        'fecha': '2026-12-04',
+      };
+      return _json(publicadas[id], 201);
+    }
+    if (ruta == base) {
+      final q = r.url.queryParameters;
+      final fecha = q['fecha'];
+      final lista = [
+        for (final p in publicadas.values.toList().reversed)
+          if (p['fecha'] == fecha && p['publicacionId'] != 'ajena') p,
+      ];
+      final page = int.parse(q['page'] ?? '0');
+      final size = int.parse(q['size'] ?? '20');
+      return _json({
+        'items': lista.skip(page * size).take(size).toList(),
+        'meta': {
+          'page': page,
+          'size': size,
+          'totalItems': lista.length,
+          'totalPages': (lista.length + size - 1) ~/ size,
+        },
+      });
+    }
+    final m = RegExp('^$base/([^/]+)(/despublicar)?\$').firstMatch(ruta);
+    if (m == null) return _error(404, 'NO_ENCONTRADO', 'Ruta desconocida.');
+    final id = m[1]!;
+    if (id == 'invalido') {
+      return _error(400, 'VALIDACION_ESQUEMA', 'Id inválido.');
+    }
+    if (id == 'ajena') {
+      return _error(403, 'RECURSO_AJENO', 'Es de otro comercio.');
+    }
+    final p = publicadas[id];
+    if (p == null) return _error(404, 'RECURSO_NO_ENCONTRADO', 'No existe.');
+    if (m[2] == null) return _json(p);
+    final conteo = p['conteo'] as Map<String, dynamic>;
+    final disponibles = conteo['disponible'] as int;
+    if (disponibles == 0) {
+      return _error(
+        409,
+        'TRANSICION_NO_PERMITIDA',
+        'No hay bolsas disponibles para despublicar',
+      );
+    }
+    final pedida = (cuerpo as Map)['cantidad'] as int;
+    final n = pedida < disponibles ? pedida : disponibles;
+    conteo['disponible'] = disponibles - n;
+    conteo['despublicada'] = (conteo['despublicada'] as int) + n;
+    return _json({
+      'publicacionId': id,
+      'cantidadSolicitada': pedida,
+      'cantidadDespublicada': n,
+      'conteo': conteo,
+    });
   }
 
   int contar(String metodo, String ruta) => pedidos

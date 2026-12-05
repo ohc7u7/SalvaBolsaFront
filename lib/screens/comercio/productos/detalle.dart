@@ -86,7 +86,18 @@ class _DetalleProductoState extends State<DetalleProducto> {
       runSpacing: 12,
       children: [
         Boton(
+          'Usar en una bolsa',
+          icono: Lucide.shoppingBag,
+          alPulsar: () => context.go(
+            Uri(
+              path: '/comercio/bolsas/nueva',
+              queryParameters: {'producto': p.plantillaId},
+            ).toString(),
+          ),
+        ),
+        Boton(
           'Editar',
+          variante: Variante.claro,
           icono: Lucide.pencil,
           alPulsar: () => context.go('${rutaProducto(p.plantillaId)}/editar'),
         ),
