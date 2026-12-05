@@ -207,6 +207,38 @@ class _MarcoState extends State<Marco> {
     );
   }
 
+  /// Acceso al carrito, solo para el vecino que entró (RF-19).
+  List<Widget>? _carrito() {
+    if (widget.cliente.sesion.rol != 'VECINO') return null;
+    final esActivo = activo('/vecino/carrito');
+    return [
+      Semantics(
+        selected: esActivo,
+        child: Tooltip(
+          message: 'Carrito',
+          excludeFromSemantics: true,
+          child: TextButton(
+            style: estiloBoton(
+              fondo: esActivo ? verdeSuave : Colors.white,
+              fondoEncima: arena,
+              color: verdeOscuro,
+              linea: borde,
+              alto: 44,
+              relleno: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            onPressed: () => context.go('/vecino/carrito'),
+            child: Semantics(
+              label: 'Carrito',
+              excludeSemantics: true,
+              child: const Icon(Lucide.shoppingCart, size: 20),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(width: 12),
+    ];
+  }
+
   Widget _qr() => Boton(
     'Validar QR',
     icono: Lucide.qrCode,
@@ -263,6 +295,7 @@ class _MarcoState extends State<Marco> {
             ),
           ),
           const SizedBox(width: 24),
+          ...?_carrito(),
           _acceso(),
         ],
       );
@@ -275,10 +308,12 @@ class _MarcoState extends State<Marco> {
         runSpacing: 8,
         children: [
           const Logo(),
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 8,
             children: [
               if (zonaMedia != null) ...[zonaMedia, const SizedBox(width: 24)],
+              ...?_carrito(),
               _acceso(),
             ],
           ),

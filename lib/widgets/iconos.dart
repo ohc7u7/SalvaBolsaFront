@@ -40,6 +40,7 @@ abstract final class Lucide {
   static const searchX = IconData(0xe4ad, fontFamily: _f);
   static const shieldCheck = IconData(0xe1ff, fontFamily: _f);
   static const shoppingBag = IconData(0xe15b, fontFamily: _f);
+  static const shoppingCart = IconData(0xe15c, fontFamily: _f);
   static const shoppingBasket = IconData(0xe4ea, fontFamily: _f);
   static const store = IconData(0xe3e4, fontFamily: _f);
   static const ticket = IconData(0xe20f, fontFamily: _f);
