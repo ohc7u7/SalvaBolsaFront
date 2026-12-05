@@ -1,42 +1,14 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/tema.dart';
-import '../../../models/plantilla.dart';
 import '../../../widgets/iconos.dart';
 import '../../../widgets/piezas.dart';
 
 export '../../../widgets/icono_categoria.dart';
+export '../../../widgets/lista_alergenos.dart';
 
 const productos = '/comercio/productos';
 String rutaProducto(String id) => '$productos/${Uri.encodeComponent(id)}';
-
-/// Etiquetas con los alérgenos.
-class ListaAlergenos extends StatelessWidget {
-  const ListaAlergenos(this.lista, {super.key});
-  final List<String> lista;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Alérgenos',
-    container: true,
-    explicitChildNodes: true,
-    child: Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        for (final a in lista)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-            decoration: BoxDecoration(
-              color: arena,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(alergenos[a] ?? a, style: letra(tamano: 14)),
-          ),
-      ],
-    ),
-  );
-}
 
 /// El mismo mensaje sirve si el producto no existe o es de otro comercio.
 class ProductoNoDisponible extends StatelessWidget {

@@ -1,4 +1,5 @@
 import '../models/bolsa_cercana.dart';
+import '../models/detalle_bolsa.dart';
 import 'cliente.dart';
 
 const porPagina = 12;
@@ -42,4 +43,17 @@ class Busqueda {
 extension Descubrir on Cliente {
   Future<PaginaCercanas> listarCercanas(Busqueda busqueda) async =>
       PaginaCercanas.fromJson(await pedir(busqueda.ruta));
+}
+
+/// Detalle de una bolsa (#26, RF-19). Consulta pública: con sesión de
+/// vecino el backend mide la distancia desde la comuna del perfil; sin
+/// sesión, desde [comuna] si viene. Sin ninguna, no hay distancia.
+extension DetalleDeBolsa on Cliente {
+  Future<DetalleBolsa> obtenerDetalleBolsa(String id, {String? comuna}) async {
+    final ruta = Uri(
+      path: '/publicaciones/${Uri.encodeComponent(id)}',
+      queryParameters: comuna == null ? null : {'comuna': comuna},
+    ).toString();
+    return DetalleBolsa.fromJson(await pedir(ruta));
+  }
 }
