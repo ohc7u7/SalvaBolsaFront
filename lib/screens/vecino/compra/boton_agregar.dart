@@ -18,10 +18,14 @@ class BotonAgregar extends StatefulWidget {
     required this.rol,
     required this.publicacionId,
     required this.etiqueta,
+    this.alAgotarse,
   });
   final Cliente cliente;
   final String? rol;
   final String publicacionId, etiqueta;
+
+  /// Se avisa si el backend responde que ya no quedan bolsas (RF-19 A1).
+  final VoidCallback? alAgotarse;
   @override
   State<BotonAgregar> createState() => _BotonAgregarState();
 }
@@ -53,6 +57,7 @@ class _BotonAgregarState extends State<BotonAgregar> {
     } catch (fallo) {
       final e = comoErrorApi(fallo);
       if (!mismaClave(e)) clave = null;
+      if (e.codigo == 'STOCK_AGOTADO') widget.alAgotarse?.call();
       if (mounted) {
         setState(() {
           agregando = false;

@@ -486,6 +486,7 @@ class _PaginaDescubrirState extends State<PaginaDescubrir> {
                     pagina.items,
                     cliente: widget.cliente,
                     rol: widget.rol,
+                    filtros: filtros,
                   )
                 else
                   _vacio(pagina),
@@ -641,8 +642,14 @@ class _Vacio extends StatelessWidget {
 
 /// Tarjetas en columnas de al menos 320 px; las de una fila miden lo mismo.
 class _Tarjetas extends StatelessWidget {
-  const _Tarjetas(this.lista, {required this.cliente, required this.rol});
+  const _Tarjetas(
+    this.lista, {
+    required this.cliente,
+    required this.rol,
+    required this.filtros,
+  });
   final Cliente cliente;
+  final FiltrosDescubrir filtros;
   final String? rol;
   final List<BolsaCercana> lista;
   @override
@@ -674,6 +681,7 @@ class _Tarjetas extends StatelessWidget {
                         key: ValueKey(b.publicacionId),
                         cliente: cliente,
                         rol: rol,
+                        consulta: filtros.escribir(),
                       ),
                     ),
                   ],

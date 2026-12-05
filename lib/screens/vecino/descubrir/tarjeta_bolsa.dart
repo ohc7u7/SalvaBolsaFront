@@ -14,7 +14,12 @@ import '../../../widgets/piezas.dart';
 import '../compra/boton_agregar.dart';
 import 'filtros.dart';
 
-String rutaBolsa(String id) => '$descubrir/${Uri.encodeComponent(id)}';
+/// Detalle de una bolsa. Lleva los filtros de Descubrir para medir la
+/// distancia desde la misma comuna y volver a la misma búsqueda.
+String rutaBolsa(String id, [Map<String, Object> consulta = const {}]) => Uri(
+  path: '$descubrir/${Uri.encodeComponent(id)}',
+  queryParameters: consulta.isEmpty ? null : consulta,
+).toString();
 
 /// Tarjeta de una publicación cercana. Cada dato se lee de una vez.
 class TarjetaBolsa extends StatelessWidget {
@@ -23,8 +28,12 @@ class TarjetaBolsa extends StatelessWidget {
     super.key,
     required this.cliente,
     required this.rol,
+    this.consulta = const {},
   });
   final BolsaCercana bolsa;
+
+  /// Filtros de Descubrir, en la dirección del detalle.
+  final Map<String, Object> consulta;
   final Cliente cliente;
 
   /// Sin cuenta se ofrece agregar y se pide entrar; un comercio no compra.
@@ -163,7 +172,7 @@ class TarjetaBolsa extends StatelessWidget {
                   ? Variante.principal
                   : Variante.claro,
               ancho: true,
-              alPulsar: () => context.go(rutaBolsa(b.publicacionId)),
+              alPulsar: () => context.go(rutaBolsa(b.publicacionId, consulta)),
             ),
           ],
         ),

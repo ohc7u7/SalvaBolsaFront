@@ -7,6 +7,7 @@ import '../../../models/compra.dart';
 import '../../../models/pedido.dart';
 import '../../../services/cliente.dart';
 import '../../../services/compra.dart';
+import '../../../services/descubrir.dart';
 import '../../../services/formato.dart';
 import '../../../services/pasarela/pasarela.dart';
 import '../../../widgets/formulario.dart';
@@ -47,6 +48,9 @@ class _PaginaPagoState extends State<PaginaPago> {
   String? errorMarcas, errorPago;
   Duration desfase = Duration.zero;
 
+  /// Nombre de cada bolsa con sus alérgenos; null si no se pudieron leer.
+  List<(String, List<String>)>? alergenosDeclarados;
+
   /// Se conserva mientras no haya una respuesta definitiva, para que un
   /// reintento no cree otro cobro.
   String? clave;
@@ -80,9 +84,11 @@ class _PaginaPagoState extends State<PaginaPago> {
     });
     try {
       final c = await widget.cliente.obtenerCarrito();
+      final declarados = await _alergenos(c);
       if (mounted) {
         setState(() {
           carrito = c;
+          alergenosDeclarados = declarados;
           desfase = c.horaServidor.difference(clock.now());
         });
       }
@@ -90,6 +96,33 @@ class _PaginaPagoState extends State<PaginaPago> {
       if (mounted) setState(() => error = comoErrorApi(fallo));
     } finally {
       if (mounted) setState(() => cargando = false);
+    }
+  }
+
+  /// Alérgenos declarados de cada bolsa del pedido, en el orden de sus
+  /// bolsas (#26). Si falta uno, null: se muestra el aviso general.
+  Future<List<(String, List<String>)>?> _alergenos(Carrito c) async {
+    final p = c.pedidos.where((x) => x.pedidoId == widget.pedidoId);
+    if (p.isEmpty) return null;
+    final items = p.first.items;
+    if (items.isEmpty || items.any((i) => i.publicacionId == null)) {
+      return null;
+    }
+    try {
+      final ids = {for (final i in items) i.publicacionId!};
+      final detalles = await Future.wait([
+        for (final id in ids) widget.cliente.obtenerDetalleBolsa(id),
+      ]);
+      final porId = {for (final d in detalles) d.publicacionId: d.alergenos};
+      if (!ids.every(porId.containsKey)) return null;
+      // Una línea por publicación, aunque se lleven dos bolsas iguales.
+      final vistas = <String>{};
+      return [
+        for (final i in items)
+          if (vistas.add(i.publicacionId!)) (i.nombre, porId[i.publicacionId]!),
+      ];
+    } catch (_) {
+      return null;
     }
   }
 
@@ -205,9 +238,7 @@ class _PaginaPagoState extends State<PaginaPago> {
       'contenidoSorpresa':
           'El contenido exacto es sorpresa; se garantiza el valor mínimo '
           'informado.',
-      'alergenos':
-          'Las bolsas pueden contener alérgenos. Si tienes alergias, '
-          'consulta al comercio antes de pagar.',
+      'alergenos': textoAlergenos(alergenosDeclarados),
       'valorMinimo':
           'Valor mínimo garantizado: ${pesos(minimo)}. Ahorras al menos '
           '${pesos(ahorro < 0 ? 0 : ahorro)}.',

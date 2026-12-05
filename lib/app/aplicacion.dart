@@ -23,6 +23,7 @@ import '../screens/vecino/compra/carrito.dart';
 import '../screens/vecino/compra/pago.dart';
 import '../screens/vecino/compra/reglas_compra.dart';
 import '../screens/vecino/compra/resultado.dart';
+import '../screens/vecino/descubrir/detalle_bolsa.dart';
 import '../screens/vecino/descubrir/filtros.dart';
 import '../screens/vecino/descubrir/pagina_descubrir.dart';
 import '../screens/vecino/perfil/editar_perfil.dart';
@@ -205,6 +206,14 @@ class _AplicacionState extends State<Aplicacion> {
           filtros: FiltrosDescubrir.leer(state.uri.queryParametersAll),
           rol: sesion.rol,
           token: sesion.token,
+        );
+      case '$descubrir/:id':
+        return PaginaDetalleBolsa(
+          key: ValueKey(state.uri.toString()),
+          cliente: cliente,
+          id: id!,
+          rol: sesion.rol,
+          filtros: FiltrosDescubrir.leer(state.uri.queryParametersAll),
         );
       case '/comercio/validar':
         return PaginaValidar(cliente: cliente);

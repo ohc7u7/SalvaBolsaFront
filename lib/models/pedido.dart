@@ -44,9 +44,13 @@ class ItemPedido {
     required this.categoria,
     required this.precioRemate,
     this.valorMinimoGarantizado = 0,
+    this.publicacionId,
   });
   final String itemId, nombre, categoria;
   final int precioRemate, valorMinimoGarantizado;
+
+  /// Publicación de la bolsa: sirve para consultar sus alérgenos (#26).
+  final String? publicacionId;
 
   factory ItemPedido.fromJson(Map<String, dynamic> j) => ItemPedido(
     itemId: j['itemId'] as String,
@@ -54,6 +58,7 @@ class ItemPedido {
     categoria: j['categoria'] as String,
     precioRemate: (j['precioRemate'] as num).toInt(),
     valorMinimoGarantizado: (j['valorMinimoGarantizado'] as num?)?.toInt() ?? 0,
+    publicacionId: j['publicacionId'] as String?,
   );
 }
 
