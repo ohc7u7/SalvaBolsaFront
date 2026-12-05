@@ -11,6 +11,7 @@ import '../../../services/formato.dart';
 import '../../../widgets/iconos.dart';
 import '../../../widgets/piezas.dart';
 import '../../comercio/productos/piezas_producto.dart';
+import '../compra/reglas_compra.dart';
 import 'reglas_rescates.dart';
 
 /// Un pedido de Mis rescates: comercio, bolsas, retiro, reembolsos y total.
@@ -197,14 +198,19 @@ class TarjetaPedido extends StatelessWidget {
           ),
           if (p.retencionExpiraEn != null)
             CuentaRegresiva(hasta: p.retencionExpiraEn!),
+          if (p.estado == 'RESERVADA')
+            Boton(
+              'Ir a pagar',
+              etiqueta: 'Ir a pagar el pedido ${p.numeroPedido}',
+              iconoFinal: Lucide.arrowRight,
+              alPulsar: () => context.go(rutaPago(p.pedidoId)),
+            ),
           if (p.credencialDisponible)
             Boton(
               'Ver credencial de retiro',
               etiqueta: 'Ver credencial de retiro del pedido ${p.numeroPedido}',
               icono: Lucide.ticket,
-              alPulsar: () => context.go(
-                '$rutaRescates/${Uri.encodeComponent(p.pedidoId)}/credencial',
-              ),
+              alPulsar: () => context.go(rutaCredencial(p.pedidoId)),
             ),
         ],
       ),

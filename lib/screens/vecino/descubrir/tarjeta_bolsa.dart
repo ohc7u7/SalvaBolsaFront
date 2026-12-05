@@ -6,18 +6,29 @@ import '../../../app/tema.dart';
 import '../../../models/plantilla.dart';
 import '../../../models/bolsa_cercana.dart';
 import '../../../models/vecino.dart';
+import '../../../services/cliente.dart';
 import '../../../services/formato.dart';
 import '../../../widgets/icono_categoria.dart';
 import '../../../widgets/iconos.dart';
 import '../../../widgets/piezas.dart';
+import '../compra/boton_agregar.dart';
 import 'filtros.dart';
 
 String rutaBolsa(String id) => '$descubrir/${Uri.encodeComponent(id)}';
 
 /// Tarjeta de una publicación cercana. Cada dato se lee de una vez.
 class TarjetaBolsa extends StatelessWidget {
-  const TarjetaBolsa(this.bolsa, {super.key});
+  const TarjetaBolsa(
+    this.bolsa, {
+    super.key,
+    required this.cliente,
+    required this.rol,
+  });
   final BolsaCercana bolsa;
+  final Cliente cliente;
+
+  /// Sin cuenta se ofrece agregar y se pide entrar; un comercio no compra.
+  final String? rol;
   @override
   Widget build(BuildContext context) {
     final b = bolsa;
@@ -136,9 +147,21 @@ class TarjetaBolsa extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
+            if (rol != 'COMERCIANTE') ...[
+              BotonAgregar(
+                cliente: cliente,
+                rol: rol,
+                publicacionId: b.publicacionId,
+                etiqueta: '${b.nombre}, ${b.nombreComercial}',
+              ),
+              const SizedBox(height: 10),
+            ],
             Boton(
               'Ver bolsa',
               etiqueta: 'Ver bolsa: ${b.nombre}, ${b.nombreComercial}',
+              variante: rol == 'COMERCIANTE'
+                  ? Variante.principal
+                  : Variante.claro,
               ancho: true,
               alPulsar: () => context.go(rutaBolsa(b.publicacionId)),
             ),
