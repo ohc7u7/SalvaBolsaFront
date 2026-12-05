@@ -80,7 +80,10 @@ void main() {
       expect(ruta(t), '/vecino/carrito');
       expect(find.text('PASO 1 DE 2'), findsOneWidget);
       expect(find.text('Tu carrito'), findsWidgets);
-      expect(find.text('Bolsas retenidas: 1 de 3'), findsOneWidget);
+      expect(
+        find.text('Tienes 1 bolsa reservada (máximo 3 a la vez).'),
+        findsOneWidget,
+      );
       expect(
         find.textContaining(RegExp(r'Tiempo para pagar: (10:00|09:5\d)')),
         findsOneWidget,
@@ -141,7 +144,10 @@ void main() {
         'VECINO',
         api: conCarrito(),
       );
-      expect(find.text('Bolsas retenidas: 2 de 3'), findsOneWidget);
+      expect(
+        find.text('Tienes 2 bolsas reservadas (máximo 3 a la vez).'),
+        findsOneWidget,
+      );
       expect(find.text(r'$6.490'), findsOneWidget);
       expect(
         find.text('Retiro 24 sep, 19:00–20:15 · hasta las 20:30'),
@@ -151,7 +157,10 @@ void main() {
       await pulsar(t, find.text('Quitar').first);
       expect(api.contar('DELETE', '$items/k1-0'), 1);
       expect(find.text('Quitaste Bolsa de pan 0 del carrito.'), findsOneWidget);
-      expect(find.text('Bolsas retenidas: 1 de 3'), findsOneWidget);
+      expect(
+        find.text('Tienes 1 bolsa reservada (máximo 3 a la vez).'),
+        findsOneWidget,
+      );
       expect(find.text(r'$3.500'), findsWidgets);
 
       await pulsar(t, find.text('Vaciar carrito'));
@@ -200,7 +209,10 @@ void main() {
       );
       final pago = '/vecinos/me/pedidos/k1/pago';
       expect(find.text('PASO 2 DE 2'), findsOneWidget);
-      expect(find.text('Bolsas retenidas: 2 de 3'), findsOneWidget);
+      expect(
+        find.text('Tienes 2 bolsas reservadas (máximo 3 a la vez).'),
+        findsOneWidget,
+      );
       expect(
         find.textContaining('Valor mínimo garantizado: \$19.000'),
         findsOne,

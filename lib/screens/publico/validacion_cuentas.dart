@@ -16,6 +16,16 @@ String? revisarCorreo(String email) => email.trim().isEmpty
 
 const reglaPassword = 'Al menos 8 caracteres, con letras y números.';
 
+/// Cada regla de la contraseña de RF-01 y si [clave] la cumple.
+List<(String, bool)> reglasPassword(String clave) {
+  final n = clave.runes.length;
+  return [
+    ('Entre 8 y 72 caracteres', n >= 8 && n <= 72),
+    ('Al menos una letra', RegExp('[A-Za-z]').hasMatch(clave)),
+    ('Al menos un número', RegExp('[0-9]').hasMatch(clave)),
+  ];
+}
+
 /// Contraseña de RF-01: de 8 a 72 caracteres, con letras y números.
 String? revisarPassword(String clave) {
   if (clave.isEmpty) return 'Escribe una contraseña.';

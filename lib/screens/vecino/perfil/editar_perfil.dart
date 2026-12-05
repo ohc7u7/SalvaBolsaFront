@@ -130,7 +130,10 @@ class _FormularioDatosState extends State<_FormularioDatos>
   Avisos get avisos => widget.avisos;
 
   late final nombre = TextEditingController(text: widget.perfil.nombre);
-  late final celular = TextEditingController(text: widget.perfil.telefono);
+  // El campo muestra "+56" fijo: se guardan solo los 9 dígitos.
+  late final celular = TextEditingController(
+    text: widget.perfil.telefono.replaceFirst('+56', ''),
+  );
   late final barrio = TextEditingController(text: widget.perfil.barrio ?? '');
   late final correo = TextEditingController(text: widget.perfil.email);
   late String comuna = widget.perfil.comuna;
@@ -198,18 +201,12 @@ class _FormularioDatosState extends State<_FormularioDatos>
             alEnviar: guardar,
           ),
         ),
-        Campo(
+        CampoCelular(
           nombre: 'Celular',
+          controlador: celular,
+          foco: focos['telefono'],
           error: errores['telefono'],
-          child: CampoTexto(
-            controlador: celular,
-            foco: focos['telefono'],
-            corto: true,
-            teclado: TextInputType.phone,
-            invalido: errores.containsKey('telefono'),
-            autocompletar: const [AutofillHints.telephoneNumber],
-            alEnviar: guardar,
-          ),
+          alEnviar: guardar,
         ),
         Campo(
           nombre: 'Correo',
