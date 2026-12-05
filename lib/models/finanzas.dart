@@ -2,6 +2,8 @@
 /// RF-15). Los datos bancarios llegan enmascarados y solo viven en memoria.
 library;
 
+import 'publicacion.dart' show VentanaRetiro;
+
 const tiposCuenta = {
   'CORRIENTE': 'Cuenta corriente',
   'VISTA': 'Cuenta vista',
@@ -139,4 +141,131 @@ class PaginaRetirosFondos {
       PaginaRetirosFondos([
         for (final r in j['items'] as List) RetiroFondos.fromJson(r),
       ], ((j['meta'] as Map)['totalPages'] as num).toInt());
+}
+
+/// Tipos de movimiento de fondos (RF-14).
+const tiposMovimiento = {
+  'VENTA': 'Venta',
+  'LIBERACION': 'Liberación por retiro',
+  'COMPENSACION_NO_RETIRO': 'Compensación por no retiro',
+  'TRANSFERENCIA': 'Transferencia a tu cuenta',
+  'REVERSA_TRANSFERENCIA': 'Transferencia devuelta',
+};
+
+/// Estados de fondos de RF-26.
+const estadosFondos = {
+  'EN_CUSTODIA': 'En custodia',
+  'DISPONIBLE': 'Disponible',
+  'EN_TRANSFERENCIA': 'En transferencia',
+  'TRANSFERIDO': 'Transferido',
+  'REEMBOLSADO': 'Reembolsado',
+};
+
+class Movimiento {
+  const Movimiento({
+    required this.movimientoId,
+    required this.fecha,
+    required this.tipo,
+    required this.monto,
+    required this.estadoFondos,
+    this.numeroPedido,
+  });
+  final String movimientoId, tipo, estadoFondos;
+  final DateTime fecha;
+
+  /// Positivo si entra al saldo; negativo si sale.
+  final int monto;
+  final String? numeroPedido;
+
+  factory Movimiento.fromJson(Map<String, dynamic> j) => Movimiento(
+    movimientoId: j['movimientoId'] as String,
+    fecha: DateTime.parse(j['fecha'] as String),
+    tipo: j['tipo'] as String,
+    monto: (j['monto'] as num).toInt(),
+    estadoFondos: j['estadoFondos'] as String,
+    numeroPedido: j['numeroPedido'] as String?,
+  );
+}
+
+class PaginaMovimientos {
+  const PaginaMovimientos(this.items, this.totalPaginas);
+  final List<Movimiento> items;
+  final int totalPaginas;
+
+  factory PaginaMovimientos.fromJson(Map<String, dynamic> j) =>
+      PaginaMovimientos([
+        for (final m in j['items'] as List) Movimiento.fromJson(m),
+      ], ((j['meta'] as Map)['totalPages'] as num).toInt());
+}
+
+/// Pedido pagado que se retira hoy (lista del Resumen, RF-12).
+class PedidoPendiente {
+  const PedidoPendiente({
+    required this.pedidoId,
+    required this.numeroPedido,
+    required this.vecinoNombre,
+    required this.cantidadBolsas,
+    required this.total,
+    required this.ventana,
+  });
+  final String pedidoId, numeroPedido, vecinoNombre;
+  final int cantidadBolsas, total;
+  final VentanaRetiro ventana;
+
+  factory PedidoPendiente.fromJson(Map<String, dynamic> j) => PedidoPendiente(
+    pedidoId: j['pedidoId'] as String,
+    numeroPedido: j['numeroPedido'] as String,
+    vecinoNombre: j['vecinoNombre'] as String,
+    cantidadBolsas: (j['cantidadBolsas'] as num).toInt(),
+    total: (j['total'] as num).toInt(),
+    ventana: VentanaRetiro.fromJson(j['ventana']),
+  );
+}
+
+/// Resumen de lunes a domingo, hora de Chile (RF-12, RD-11).
+class ResumenSemanal {
+  const ResumenSemanal({
+    required this.semanaInicio,
+    required this.semanaFin,
+    required this.ingresos,
+    required this.retiros,
+    required this.montoRetiros,
+    required this.compensaciones,
+    required this.montoPedidosNoRetirados,
+    required this.montoCompensaciones,
+    required this.vendidas,
+    required this.retiradas,
+    required this.noRetiradas,
+    required this.pendientesHoy,
+  });
+  final DateTime semanaInicio, semanaFin;
+
+  /// 100 % de los retiros validados + 70 % de los no retiros liquidados.
+  final int ingresos, retiros, montoRetiros, compensaciones;
+  final int montoPedidosNoRetirados, montoCompensaciones;
+  final int vendidas, retiradas, noRetiradas;
+  final List<PedidoPendiente> pendientesHoy;
+
+  factory ResumenSemanal.fromJson(Map<String, dynamic> j) {
+    int n(Object? v) => (v as num).toInt();
+    final r = j['retirosValidados'] as Map<String, dynamic>;
+    final c = j['compensacionesNoRetiro'] as Map<String, dynamic>;
+    return ResumenSemanal(
+      semanaInicio: DateTime.parse(j['semanaInicio'] as String),
+      semanaFin: DateTime.parse(j['semanaFin'] as String),
+      ingresos: n(j['ingresosBrutosLiberados']),
+      retiros: n(r['cantidad']),
+      montoRetiros: n(r['montoLiberado']),
+      compensaciones: n(c['cantidad']),
+      montoPedidosNoRetirados: n(c['montoPedidos']),
+      montoCompensaciones: n(c['montoLiberado']),
+      vendidas: n(j['bolsasVendidas']),
+      retiradas: n(j['bolsasRetiradas']),
+      noRetiradas: n(j['bolsasNoRetiradas']),
+      pendientesHoy: [
+        for (final p in j['retirosPendientesHoy'] as List)
+          PedidoPendiente.fromJson(p),
+      ],
+    );
+  }
 }

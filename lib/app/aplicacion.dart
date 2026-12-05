@@ -10,6 +10,7 @@ import '../screens/comercio/bolsas/publicar.dart';
 import '../screens/comercio/productos/detalle.dart';
 import '../screens/comercio/productos/formulario_producto.dart';
 import '../screens/comercio/productos/lista.dart';
+import '../screens/comercio/resumen/resumen.dart';
 import '../screens/comercio/saldo/saldo.dart';
 import '../screens/comercio/validar/validar_retiro.dart';
 import '../screens/publico/ayuda.dart';
@@ -140,6 +141,8 @@ class _AplicacionState extends State<Aplicacion> {
     if (ruta == '/') return const Inicio();
     final id = state.pathParameters['id'];
     switch (ruta) {
+      case resumen:
+        return PaginaResumen(cliente: cliente);
       case '/comercio/productos':
         return ListaProductos(cliente: cliente);
       case '/comercio/productos/nuevo':
@@ -221,7 +224,8 @@ class _AplicacionState extends State<Aplicacion> {
         return PaginaSaldo(
           cliente: cliente,
           avisos: avisos,
-          pagina: int.tryParse(state.uri.queryParameters['pagina'] ?? '') ?? 0,
+          pagina: _pagina(state.uri.queryParameters['pagina']),
+          paginaMovimientos: _pagina(state.uri.queryParameters['movimientos']),
         );
       case '/comercio/saldo/retiros/:id':
         return PaginaRetiroFondos(key: ValueKey(id), cliente: cliente, id: id!);
@@ -343,4 +347,10 @@ class _Visitas extends NavigatorObserver {
   void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
     if (previousTopRoute != null) cambios.value++;
   }
+}
+
+/// "?pagina=2" → 1. Las páginas se cuentan desde 1 en la dirección.
+int _pagina(String? texto) {
+  final n = (int.tryParse(texto ?? '') ?? 1) - 1;
+  return n < 0 ? 0 : n;
 }
