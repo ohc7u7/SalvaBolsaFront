@@ -2,6 +2,11 @@ const descubrir = '/vecino/descubrir', resumen = '/comercio/resumen';
 const paginas = {
   '/': 'Inicio',
   '/entrar': 'Entrar',
+  '/registro/vecino': 'Crear cuenta de vecino',
+  '/registro/comercio': 'Registrar mi comercio',
+  '/verificar-correo': 'Confirmar correo',
+  '/recuperar-password': 'Recuperar contraseña',
+  '/restablecer-password': 'Crear contraseña nueva',
   '/sin-permiso': 'No puedes ver esta página',
   '/ayuda': 'Ayuda',
   descubrir: 'Descubrir',
@@ -23,6 +28,17 @@ const paginas = {
   '/comercio/validar': 'Validar retiro',
   '/comercio/ayuda': 'Ayuda',
 };
+
+/// Páginas solo para quien no ha entrado (RF-01, RF-02 y RF-04). Las
+/// direcciones de los enlaces del correo las arma el backend.
+const sinSesion = {
+  '/entrar',
+  '/registro/vecino',
+  '/registro/comercio',
+  '/recuperar-password',
+  '/restablecer-password',
+};
+
 String? rolNecesario(String ruta) {
   if (ruta.startsWith('/comercio/')) return 'COMERCIANTE';
   if (ruta.startsWith('/vecino/') &&

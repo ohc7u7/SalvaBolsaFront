@@ -9,6 +9,10 @@ import '../screens/comercio/productos/formulario_producto.dart';
 import '../screens/comercio/productos/lista.dart';
 import '../screens/publico/entrar.dart';
 import '../screens/publico/inicio.dart';
+import '../screens/publico/recuperar_password.dart';
+import '../screens/publico/registro_comercio.dart';
+import '../screens/publico/registro_vecino.dart';
+import '../screens/publico/verificar_correo.dart';
 import '../screens/vecino/descubrir/filtros.dart';
 import '../screens/vecino/descubrir/pagina_descubrir.dart';
 import '../screens/vecino/perfil/editar_perfil.dart';
@@ -59,6 +63,9 @@ class _AplicacionState extends State<Aplicacion> {
           state.uri.queryParameters['volver'],
           sesion.rol!,
         );
+      }
+      if (sinSesion.contains(ruta) && sesion.rol != null) {
+        return inicioDe(sesion.rol);
       }
       final requerido = rolNecesario(ruta);
       if (requerido == null || requerido == sesion.rol) return null;
@@ -163,6 +170,26 @@ class _AplicacionState extends State<Aplicacion> {
         return EditarDatos(perfil: perfil, avisos: avisos);
       case '/vecino/perfil/preferencias':
         return EditarPreferencias(perfil: perfil, avisos: avisos);
+      case '/registro/vecino':
+        return RegistroVecino(cliente: cliente);
+      case '/registro/comercio':
+        return RegistroComercio(cliente: cliente);
+      case '/verificar-correo':
+        return VerificarCorreo(
+          key: ValueKey(state.uri.queryParameters['token']),
+          cliente: cliente,
+          token: state.uri.queryParameters['token'],
+          correo: state.uri.queryParameters['correo'],
+          rol: sesion.rol,
+        );
+      case '/recuperar-password':
+        return RecuperarPassword(cliente: cliente);
+      case '/restablecer-password':
+        return RestablecerPassword(
+          key: ValueKey(state.uri.queryParameters['token']),
+          cliente: cliente,
+          token: state.uri.queryParameters['token'],
+        );
     }
     final titulo = paginas[ruta]!;
     if (ruta == '/sin-permiso') {
