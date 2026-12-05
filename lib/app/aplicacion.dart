@@ -3,6 +3,8 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import '../services/cliente.dart';
+import '../screens/comercio/bolsas/detalle.dart';
+import '../screens/comercio/bolsas/lista.dart';
 import '../screens/comercio/bolsas/publicar.dart';
 import '../screens/comercio/productos/detalle.dart';
 import '../screens/comercio/productos/formulario_producto.dart';
@@ -142,6 +144,26 @@ class _AplicacionState extends State<Aplicacion> {
         return PaginaRescates(
           cliente: cliente,
           filtros: leerFiltros(state.uri.queryParametersAll),
+        );
+      case '/comercio/bolsas':
+        final q = state.uri.queryParameters;
+        final pagina = (int.tryParse(q['pagina'] ?? '') ?? 1) - 1;
+        return ListaBolsas(
+          key: ValueKey(state.uri.toString()),
+          cliente: cliente,
+          avisos: avisos,
+          fecha: RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(q['fecha'] ?? '')
+              ? q['fecha']
+              : null,
+          pagina: pagina < 0 ? 0 : pagina,
+          reloj: widget.reloj,
+        );
+      case '/comercio/bolsas/:id':
+        return DetallePublicacion(
+          key: ValueKey(id),
+          cliente: cliente,
+          avisos: avisos,
+          id: id!,
         );
       case '/comercio/bolsas/nueva':
         final producto = state.uri.queryParameters['producto'];

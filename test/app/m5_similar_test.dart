@@ -197,7 +197,7 @@ void main() {
       expect(find.text('No encontramos esta publicación'), findsOneWidget);
     }
     await pulsar(t, find.text('Ver mis bolsas'));
-    expect(find.text('Estamos preparando esta sección.'), findsOneWidget);
+    expect(find.text('Hoy no has publicado bolsas'), findsOneWidget);
   });
 
   testWidgets('error del servidor se puede reintentar', (t) async {
