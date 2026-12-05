@@ -12,6 +12,7 @@ import '../../../models/vecino.dart';
 import '../../../services/cliente.dart';
 import '../../../services/descubrir.dart';
 import '../../../services/formato.dart';
+import '../../../services/ubicacion/recordada.dart';
 import '../../../widgets/formulario.dart';
 import '../../../widgets/icono_categoria.dart';
 import '../../../widgets/iconos.dart';
@@ -67,9 +68,18 @@ class _PaginaDetalleBolsaState extends State<PaginaDetalleBolsa> {
       error = null;
     });
     try {
+      // Misma distancia que en Descubrir: la ubicación que se usó allí o, si
+      // ya hay permiso, la actual. Una comuna elegida no se cambia por el
+      // GPS. Sin ubicación, el vecino queda con la comuna de su perfil.
+      final comuna = widget.rol == 'VECINO' ? null : widget.filtros.comuna;
+      final posicion = await UbicacionRecordada.sinPreguntar(
+        siNoHay: comuna == null,
+      );
+      if (!mounted) return;
       final b = await widget.cliente.obtenerDetalleBolsa(
         widget.id,
-        comuna: widget.filtros.comuna,
+        posicion: posicion,
+        comuna: comuna,
       );
       if (!mounted) return;
       setState(() => bolsa = b);

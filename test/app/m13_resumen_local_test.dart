@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:salvabolsa/screens/comercio/resumen/resumen.dart';
+import 'package:salvabolsa/screens/comercio/saldo/saldo.dart';
+import 'package:salvabolsa/services/formato.dart';
 import 'package:salvabolsa/services/sesion/almacen.dart';
 import 'package:salvabolsa/widgets/iconos.dart';
 
@@ -22,7 +25,7 @@ void main() {
   ) async {
     await abrir(t, '/comercio/resumen');
     expect(find.text('Resumen semanal'), findsWidgets);
-    expect(find.textContaining('Semana del 30 nov al 6 dic'), findsOneWidget);
+    expect(find.text('Esta semana: del 30 nov al 6 dic'), findsOneWidget);
     expect(find.text('\$5.433'), findsOneWidget);
     expect(find.text('1 · \$2.990 liberados'), findsOneWidget);
     expect(find.text('1 · 70 % de \$3.490 = \$2.443'), findsOneWidget);
@@ -201,6 +204,226 @@ void main() {
   testWidgets('el comercio no ve el carrito', (t) async {
     await abrir(t, '/comercio/resumen');
     expect(find.bySemanticsLabel('Carrito'), findsNothing);
+  });
+
+  group('semanas del resumen', () {
+    final ahora = DateTime.parse('2026-12-04T15:00:00Z'); // viernes en Chile
+    test('lunes de un día y días inválidos', () {
+      expect(lunesDe('2026-12-04'), '2026-11-30');
+      expect(lunesDe('2026-11-30'), '2026-11-30');
+      expect(lunesDe('2026-12-06'), '2026-11-30');
+      expect(lunesDe('2026-02-30'), isNull);
+      expect(lunesDe('ayer'), isNull);
+      expect(sumarDias('2026-11-30', -7), '2026-11-23');
+      expect(sumarDias('2026-12-28', 7), '2027-01-04');
+    });
+    test('la semana en curso o futura se consulta sin fecha', () {
+      expect(semanaPedida(null, ahora), isNull);
+      expect(semanaPedida('2026-12-02', ahora), isNull);
+      expect(semanaPedida('2026-12-09', ahora), isNull);
+      expect(semanaPedida('2026-11-25', ahora), '2026-11-23');
+    });
+    test('el domingo de noche en Chile sigue siendo la misma semana', () {
+      // Domingo 6 dic 23:30 en Chile = lunes 7 dic 02:30 UTC.
+      final domingo = DateTime.parse('2026-12-07T02:30:00Z');
+      expect(lunesDe(fechaChile(domingo)), '2026-11-30');
+    });
+  });
+
+  List<Uri> resumenes(ApiDinero api) => [
+    for (final r in api.pedidos)
+      if (r.url.path.endsWith('/finanzas/resumen-semanal')) r.url,
+  ];
+
+  testWidgets('resumen: semana anterior, siguiente y vuelta sin futuro', (
+    t,
+  ) async {
+    final actual = lunesDe(fechaChile(DateTime.now()))!;
+    final anterior = sumarDias(actual, -7);
+    final api = ApiDinero();
+    await abrir(t, '/comercio/resumen', api: api);
+    expect(resumenes(api).last.queryParameters, isEmpty);
+    expect(boton('Semana siguiente'), findsNothing);
+    expect(boton('Volver a esta semana'), findsNothing);
+
+    await pulsar(t, boton('Semana anterior'));
+    expect(direccion(t).queryParameters, {'semana': anterior});
+    expect(resumenes(api).last.queryParameters, {'fecha': anterior});
+    expect(find.text('Semana del 30 nov al 6 dic'), findsOneWidget);
+
+    await pulsar(t, boton('Semana anterior'));
+    final dosAtras = sumarDias(actual, -14);
+    expect(resumenes(api).last.queryParameters, {'fecha': dosAtras});
+    await pulsar(t, boton('Semana siguiente'));
+    expect(resumenes(api).last.queryParameters, {'fecha': anterior});
+
+    // Desde la semana anterior, "siguiente" es la en curso: sin fecha.
+    await pulsar(t, boton('Semana siguiente'));
+    expect(direccion(t).queryParameters, isEmpty);
+    expect(resumenes(api).last.queryParameters, isEmpty);
+    expect(boton('Semana siguiente'), findsNothing);
+
+    await pulsar(t, boton('Semana anterior'));
+    await pulsar(t, boton('Volver a esta semana'));
+    expect(direccion(t).queryParameters, isEmpty);
+    expect(resumenes(api).last.queryParameters, isEmpty);
+  });
+
+  testWidgets('resumen: la semana pasada de la dirección se conserva', (
+    t,
+  ) async {
+    final actual = lunesDe(fechaChile(DateTime.now()))!;
+    final anterior = sumarDias(actual, -7);
+    final api = ApiDinero();
+    await abrir(t, '/comercio/resumen?semana=$anterior', api: api);
+    expect(resumenes(api).single.queryParameters, {'fecha': anterior});
+    expect(boton('Volver a esta semana'), findsOneWidget);
+  });
+
+  testWidgets('resumen: una semana futura en la dirección es la en curso', (
+    t,
+  ) async {
+    final actual = lunesDe(fechaChile(DateTime.now()))!;
+    final futura = ApiDinero();
+    await abrir(
+      t,
+      '/comercio/resumen?semana=${sumarDias(actual, 7)}',
+      api: futura,
+    );
+    expect(resumenes(futura).last.queryParameters, isEmpty);
+    expect(boton('Semana siguiente'), findsNothing);
+  });
+
+  testWidgets('resumen: los botones de semana miden 44 px a 390 px', (t) async {
+    final actual = lunesDe(fechaChile(DateTime.now()))!;
+    await abrir(
+      t,
+      '/comercio/resumen?semana=${sumarDias(actual, -7)}',
+      ancho: 390,
+    );
+    for (final texto in [
+      'Semana anterior',
+      'Semana siguiente',
+      'Volver a esta semana',
+    ]) {
+      expect(
+        t.getSize(boton(texto)).height,
+        greaterThanOrEqualTo(44),
+        reason: texto,
+      );
+    }
+  });
+
+  group('filtro de movimientos', () {
+    test('lee la dirección y descarta lo que no sirve', () {
+      expect(
+        FiltroMovimientos.leer({
+          'tipo': 'VENTA',
+          'desde': '2026-12-01',
+          'hasta': '2026-12-03',
+        }),
+        const FiltroMovimientos(
+          tipo: 'VENTA',
+          desde: '2026-12-01',
+          hasta: '2026-12-03',
+        ),
+      );
+      expect(
+        FiltroMovimientos.leer({'tipo': 'OTRO', 'desde': '2026-02-30'}).vacio,
+        isTrue,
+      );
+      // "Hasta" antes de "desde" no se usa.
+      expect(
+        FiltroMovimientos.leer({'desde': '2026-12-03', 'hasta': '2026-12-01'}),
+        const FiltroMovimientos(desde: '2026-12-03'),
+      );
+      expect(
+        rutaSaldoEn(
+          movimientos: 1,
+          filtro: const FiltroMovimientos(tipo: 'VENTA'),
+        ),
+        '/comercio/saldo?movimientos=2&tipo=VENTA',
+      );
+    });
+  });
+
+  List<Uri> listas(ApiDinero api) => [
+    for (final r in api.pedidos)
+      if (r.url.path.endsWith('/finanzas/movimientos')) r.url,
+  ];
+
+  ApiDinero conMovimientos() => ApiDinero()
+    ..movimientos.addAll([
+      for (var i = 1; i <= 25; i++) movimientoFalso(i),
+      movimientoFalso(26, tipo: 'VENTA', fecha: '2026-12-01T10:00:00-03:00'),
+    ]);
+
+  testWidgets('saldo: filtrar por tipo vuelve a la página 1', (t) async {
+    final api = conMovimientos();
+    await abrir(t, '/comercio/saldo?movimientos=2', api: api);
+    expect(listas(api).last.queryParameters['page'], '1');
+
+    await elegir(t, 0, 'Venta');
+    expect(direccion(t).toString(), '/comercio/saldo?tipo=VENTA');
+    final consulta = listas(api).last.queryParameters;
+    expect(consulta['tipo'], 'VENTA');
+    expect(consulta['page'], '0');
+    expect(find.text('Venta'), findsWidgets);
+    expect(find.text(r'+$2.990'), findsOneWidget);
+
+    await elegir(t, 0, 'Todos');
+    expect(direccion(t).toString(), '/comercio/saldo');
+    expect(listas(api).last.queryParameters.containsKey('tipo'), isFalse);
+  });
+
+  testWidgets('saldo: filtros de fecha en la dirección y con calendario', (
+    t,
+  ) async {
+    final api = conMovimientos();
+    await abrir(
+      t,
+      '/comercio/saldo?desde=2026-12-01&hasta=2026-12-01',
+      api: api,
+    );
+    var consulta = listas(api).last.queryParameters;
+    expect(consulta['desde'], '2026-12-01');
+    expect(consulta['hasta'], '2026-12-01');
+    expect(find.text('1 dic 2026'), findsNWidgets(2));
+    expect(find.text(r'+$2.990'), findsOneWidget);
+  });
+
+  testWidgets('saldo: "hasta" se elige en el calendario, sin escribir', (
+    t,
+  ) async {
+    final api = conMovimientos();
+    await abrir(t, '/comercio/saldo?movimientos=2&desde=2026-12-01', api: api);
+    expect(find.text('1 dic 2026'), findsOneWidget);
+
+    // El calendario se abre sin campo para escribir; Aceptar deja hoy.
+    await pulsar(t, boton('Cualquier fecha'));
+    expect(find.text('Movimientos hasta'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await pulsar(
+      t,
+      find.byWidgetPredicate(
+        (w) => w is Text && w.data?.toLowerCase() == 'aceptar',
+      ),
+    );
+    final hoy = fechaChile(DateTime.now());
+    final consulta = listas(api).last.queryParameters;
+    expect(consulta['hasta'], hoy);
+    expect(consulta['desde'], '2026-12-01');
+    expect(consulta['page'], '0');
+    expect(direccion(t).queryParameters, {'desde': '2026-12-01', 'hasta': hoy});
+
+    await pulsar(t, boton('Quitar filtros'));
+    expect(direccion(t).toString(), '/comercio/saldo');
+    expect(find.text('Cualquier fecha'), findsNWidgets(2));
+  });
+
+  testWidgets('saldo: sin resultados con filtros lo dice', (t) async {
+    await abrir(t, '/comercio/saldo?tipo=TRANSFERENCIA', api: conMovimientos());
+    expect(find.text('No hay movimientos con estos filtros.'), findsOneWidget);
   });
 }
 

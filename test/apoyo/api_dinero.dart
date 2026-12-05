@@ -130,13 +130,30 @@ class ApiDinero {
     if (ruta == '/comercios/me/finanzas/movimientos') {
       final page = int.parse(r.url.queryParameters['page']!);
       final size = int.parse(r.url.queryParameters['size']!);
+      final q = r.url.queryParameters;
+      // Filtros de #45: tipo y días de la fecha, ambos incluidos.
+      final elegidos = [
+        for (final m in movimientos)
+          if ((q['tipo'] == null || m['tipo'] == q['tipo']) &&
+              (q['desde'] == null ||
+                  (m['fecha'] as String)
+                          .substring(0, 10)
+                          .compareTo(q['desde']!) >=
+                      0) &&
+              (q['hasta'] == null ||
+                  (m['fecha'] as String)
+                          .substring(0, 10)
+                          .compareTo(q['hasta']!) <=
+                      0))
+            m,
+      ];
       return _json({
-        'items': movimientos.skip(page * size).take(size).toList(),
+        'items': elegidos.skip(page * size).take(size).toList(),
         'meta': {
           'page': page,
           'size': size,
-          'totalItems': movimientos.length,
-          'totalPages': (movimientos.length + size - 1) ~/ size,
+          'totalItems': elegidos.length,
+          'totalPages': (elegidos.length + size - 1) ~/ size,
         },
       });
     }
@@ -403,9 +420,10 @@ Map<String, dynamic> movimientoFalso(
   int monto = 2990,
   String estado = 'DISPONIBLE',
   bool conPedido = true,
+  String fecha = '2026-12-04T19:31:12-03:00',
 }) => {
   'movimientoId': 'm$n',
-  'fecha': '2026-12-04T19:31:12-03:00',
+  'fecha': fecha,
   'tipo': tipo,
   if (conPedido) 'numeroPedido': 'P-20261204-${n.toString().padLeft(4, '0')}',
   'monto': monto,

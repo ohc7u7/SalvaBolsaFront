@@ -167,6 +167,29 @@ String? leerRut(String texto) {
   return dv == m[2] ? limpio : null;
 }
 
+/// Lunes de la semana de un día "2026-12-04" → "2026-11-30". Null si el
+/// texto no es una fecha que exista.
+String? lunesDe(String dia) {
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(dia);
+  if (m == null) return null;
+  final d = DateTime.utc(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+  if (_dia(d) != dia) return null; // 2026-02-30, por ejemplo.
+  return _dia(d.subtract(Duration(days: d.weekday - 1)));
+}
+
+/// Suma [dias] a un día "2026-11-30".
+String sumarDias(String dia, int dias) =>
+    _dia(DateTime.parse('${dia}T00:00:00Z').add(Duration(days: dias)));
+
+/// Día "2026-12-04" → "4 dic 2026". Null si no es una fecha que exista.
+String? diaEscrito(String dia) {
+  if (lunesDe(dia) == null) return null;
+  final d = DateTime.parse('${dia}T00:00:00Z');
+  return '${d.day} ${_meses[d.month - 1]} ${d.year}';
+}
+
+String _dia(DateTime d) => '${d.year}-${_dos(d.month)}-${_dos(d.day)}';
+
 /// Día de Chile, "2026-12-04".
 String fechaChile(DateTime instante) {
   final c = horaChile(instante);

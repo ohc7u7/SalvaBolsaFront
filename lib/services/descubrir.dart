@@ -45,14 +45,26 @@ extension Descubrir on Cliente {
       PaginaCercanas.fromJson(await pedir(busqueda.ruta));
 }
 
-/// Detalle de una bolsa (#26, RF-19). Consulta pública: con sesión de
-/// vecino el backend mide la distancia desde la comuna del perfil; sin
-/// sesión, desde [comuna] si viene. Sin ninguna, no hay distancia.
+/// Detalle de una bolsa (#26, RF-19). Consulta pública. Con [posicion] el
+/// backend mide la distancia desde ella; sin ella, desde la comuna del
+/// perfil si hay sesión de vecino o desde [comuna] si viene. Sin ninguna,
+/// no hay distancia.
 extension DetalleDeBolsa on Cliente {
-  Future<DetalleBolsa> obtenerDetalleBolsa(String id, {String? comuna}) async {
+  Future<DetalleBolsa> obtenerDetalleBolsa(
+    String id, {
+    Posicion? posicion,
+    String? comuna,
+  }) async {
+    final consulta = <String, String>{
+      if (posicion != null) ...{
+        'lat': '${posicion.lat}',
+        'lng': '${posicion.lng}',
+      } else
+        'comuna': ?comuna,
+    };
     final ruta = Uri(
       path: '/publicaciones/${Uri.encodeComponent(id)}',
-      queryParameters: comuna == null ? null : {'comuna': comuna},
+      queryParameters: consulta.isEmpty ? null : consulta,
     ).toString();
     return DetalleBolsa.fromJson(await pedir(ruta));
   }

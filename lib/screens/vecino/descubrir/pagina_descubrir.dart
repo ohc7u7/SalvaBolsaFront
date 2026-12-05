@@ -11,6 +11,7 @@ import '../../../models/bolsa_cercana.dart';
 import '../../../models/vecino.dart';
 import '../../../services/cliente.dart';
 import '../../../services/descubrir.dart';
+import '../../../services/ubicacion/recordada.dart';
 import '../../../services/ubicacion/ubicacion.dart';
 import '../../../widgets/formulario.dart';
 import '../../../widgets/iconos.dart';
@@ -82,6 +83,8 @@ class _PaginaDescubrirState extends State<PaginaDescubrir> {
     if (esVecino || filtros.comuna == null) {
       ubicar();
     } else {
+      // La comuna elegida manda también en el detalle de cada bolsa.
+      UbicacionRecordada.descartar();
       cargar();
     }
   }
@@ -124,6 +127,8 @@ class _PaginaDescubrirState extends State<PaginaDescubrir> {
     });
     final encontrada = await obtenerPosicion();
     if (!mounted || mio != intento) return;
+    // El detalle de una bolsa mide la distancia desde el mismo punto.
+    if (encontrada != null) UbicacionRecordada.recordar(encontrada);
     setState(() {
       posicion = encontrada;
       sinPermiso = encontrada == null;
@@ -136,6 +141,7 @@ class _PaginaDescubrirState extends State<PaginaDescubrir> {
   /// su respuesta.
   void dejarUbicacion({bool recargar = true}) {
     intento++;
+    UbicacionRecordada.descartar();
     setState(() {
       ubicando = false;
       posicion = null;
