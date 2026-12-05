@@ -50,3 +50,31 @@ Future<Posicion?> obtenerPosicion() {
   }
   return listo.future;
 }
+
+@JS('navigator.permissions')
+external _Permisos? get _permisos;
+
+extension type _Permisos(JSObject _) implements JSObject {
+  external JSPromise<_EstadoPermiso> query(_Consulta consulta);
+}
+
+extension type _Consulta._(JSObject _) implements JSObject {
+  external factory _Consulta({String name});
+}
+
+extension type _EstadoPermiso(JSObject _) implements JSObject {
+  external String get state;
+}
+
+/// Si la persona ya dio permiso de ubicación a la web. No abre ninguna
+/// pregunta del navegador; ante cualquier duda responde false.
+Future<bool> permisoConcedido() async {
+  final permisos = _permisos;
+  if (permisos == null) return false;
+  try {
+    final estado = await permisos.query(_Consulta(name: 'geolocation')).toDart;
+    return estado.state == 'granted';
+  } catch (_) {
+    return false;
+  }
+}

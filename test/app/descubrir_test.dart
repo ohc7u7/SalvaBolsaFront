@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:salvabolsa/app/aplicacion.dart';
 import 'package:salvabolsa/models/bolsa_cercana.dart';
 import 'package:salvabolsa/services/sesion/almacen.dart';
+import 'package:salvabolsa/services/ubicacion/recordada.dart';
 import 'package:salvabolsa/services/ubicacion/ubicacion.dart';
 
 import '../apoyo/api_falsa.dart';
@@ -80,6 +82,8 @@ void main() {
   setUp(() {
     guardarAcceso(null);
     responderUbicacion = () async => null;
+    responderPermiso = () async => false;
+    UbicacionRecordada.olvidar();
   });
 
   testWidgets('visitante sin permiso elige una comuna y ve las tarjetas', (
@@ -377,5 +381,88 @@ void main() {
       expect(t.getSize(boton).height, greaterThanOrEqualTo(44), reason: texto);
     }
     expect(t.getSize(find.byType(TextField)).height, greaterThanOrEqualTo(44));
+  });
+
+  http.Request pedidoDetalle(ApiFalsa api) => api.pedidos.lastWhere(
+    (r) => r.url.path.replaceFirst('/api/v1', '') == '/publicaciones/p1',
+  );
+
+  Uri detalleBolsa(ApiFalsa api) => pedidoDetalle(api).url;
+
+  testWidgets('tras usar el GPS, el detalle mide desde la misma ubicación', (
+    t,
+  ) async {
+    responderUbicacion = () async => const Posicion(-38.73, -72.59);
+    final api = ApiFalsa()..cercanas.add(bolsa(1));
+    await abrir(t, api: api);
+    expect(find.text('Distancias desde tu ubicación.'), findsOneWidget);
+    await pulsar(t, find.text('Ver bolsa'));
+    expect(direccionActual(t), '/vecino/descubrir/p1');
+    final consulta = detalleBolsa(api).queryParameters;
+    expect(consulta['lat'], '-38.73');
+    expect(consulta['lng'], '-72.59');
+    expect(consulta.containsKey('comuna'), isFalse);
+    // La posición no queda en la dirección.
+    expect(direccionActual(t), isNot(contains('-38')));
+    expect(find.text('Bolsa 1'), findsOneWidget);
+  });
+
+  testWidgets(
+    'tras recargar, con permiso ya dado, pide la posición sin preguntar',
+    (t) async {
+      var preguntas = 0;
+      responderPermiso = () async => true;
+      responderUbicacion = () async {
+        preguntas++;
+        return const Posicion(-38.74, -72.6);
+      };
+      final api = ApiFalsa()..cercanas.add(bolsa(1));
+      await abrir(t, direccion: '/vecino/descubrir/p1', api: api);
+      expect(preguntas, 1);
+      expect(detalleBolsa(api).queryParameters['lat'], '-38.74');
+    },
+  );
+
+  testWidgets('sin permiso, el detalle no pregunta y usa la comuna', (t) async {
+    var preguntas = 0;
+    responderUbicacion = () async {
+      preguntas++;
+      return const Posicion(-38.74, -72.6);
+    };
+    final api = ApiFalsa()..cercanas.add(bolsa(1));
+    await abrir(t, direccion: '/vecino/descubrir/p1?comuna=TEMUCO', api: api);
+    expect(preguntas, 0);
+    expect(detalleBolsa(api).queryParameters, {'comuna': 'TEMUCO'});
+  });
+
+  testWidgets('la comuna elegida en Descubrir manda en el detalle', (t) async {
+    responderPermiso = () async => true;
+    responderUbicacion = () async => const Posicion(-38.73, -72.59);
+    final api = ApiFalsa()..cercanas.add(bolsa(1));
+    await abrir(t, api: api);
+    await pulsar(t, find.text('Elige una comuna'));
+    await pulsar(t, find.text('Temuco').last);
+    expect(consultas(api).last.queryParameters['comuna'], 'TEMUCO');
+    await pulsar(t, find.text('Ver bolsa'));
+    expect(detalleBolsa(api).queryParameters, {'comuna': 'TEMUCO'});
+  });
+
+  testWidgets('vecino con GPS envía la posición; sin GPS, su perfil', (
+    t,
+  ) async {
+    responderUbicacion = () async => const Posicion(-38.73, -72.59);
+    final api = ApiFalsa()..cercanas.add(bolsa(1));
+    await abrir(t, rol: 'VECINO', api: api);
+    await pulsar(t, find.text('Ver bolsa'));
+    expect(detalleBolsa(api).queryParameters['lat'], '-38.73');
+    expect(pedidoDetalle(api).headers['Authorization'], startsWith('Bearer '));
+
+    // Vuelve a Descubrir y deja el GPS: el detalle usa la comuna del perfil.
+    await pulsar(t, find.text('Volver a Descubrir'));
+    await pulsar(t, find.text('Usar la comuna de mi perfil'));
+    final antes = api.pedidos.length;
+    await pulsar(t, find.text('Ver bolsa'));
+    expect(api.pedidos.length, greaterThan(antes));
+    expect(detalleBolsa(api).queryParameters, isEmpty);
   });
 }

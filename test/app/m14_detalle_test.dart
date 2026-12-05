@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:salvabolsa/app/tema.dart';
 import 'package:salvabolsa/services/sesion/almacen.dart';
+import 'package:salvabolsa/services/ubicacion/recordada.dart';
 
 import '../apoyo/api_falsa.dart';
 import 'descubrir_test.dart' show abrir, bolsa, direccionActual, pulsar;
@@ -23,7 +24,10 @@ int titulosPrincipales(WidgetTester t) =>
     t.widgetList<Titulo>(find.byType(Titulo)).where((x) => x.nivel == 1).length;
 
 void main() {
-  setUp(() => guardarAcceso(null));
+  setUp(() {
+    guardarAcceso(null);
+    UbicacionRecordada.olvidar();
+  });
 
   testWidgets('el visitante ve todo lo necesario para decidir (RF-19)', (
     t,

@@ -5,3 +5,8 @@ import '../../models/bolsa_cercana.dart';
 Future<Posicion?> Function() responderUbicacion = () async => null;
 
 Future<Posicion?> obtenerPosicion() => responderUbicacion();
+
+/// Fuera del navegador (pruebas): si la persona ya dio permiso de ubicación.
+Future<bool> Function() responderPermiso = () async => false;
+
+Future<bool> permisoConcedido() => responderPermiso();
