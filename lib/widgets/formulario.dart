@@ -323,8 +323,12 @@ class CampoTexto extends StatelessWidget {
     this.sufijo,
     this.soloNumeros = false,
     this.pesos = false,
+    this.celular = false,
   });
   final TextEditingController controlador;
+
+  /// Celular chileno: "+56" fijo delante y solo 9 dígitos.
+  final bool celular;
 
   /// Solo deja escribir dígitos (cantidades, códigos, cuentas).
   final bool soloNumeros;
@@ -366,8 +370,11 @@ class CampoTexto extends StatelessWidget {
       maxLines: lineas,
       keyboardType: lineas > 1
           ? TextInputType.multiline
+          : celular
+          ? TextInputType.phone
           : (soloNumeros || pesos ? TextInputType.number : teclado),
       inputFormatters: [
+        if (celular) const FormatoCelular(),
         if (soloNumeros || pesos) FilteringTextInputFormatter.digitsOnly,
         if (pesos) const FormatoMiles(),
       ],
@@ -380,7 +387,11 @@ class CampoTexto extends StatelessWidget {
         isDense: true,
         hintText: pista,
         hintStyle: letra(color: textoSuave, alto: 1.5),
-        prefixText: pesos ? '\$ ' : null,
+        prefixText: pesos
+            ? '\$ '
+            : celular
+            ? '+56 '
+            : null,
         prefixStyle: letra(color: texto, alto: 1.5),
         filled: true,
         fillColor: soloLectura ? arena : Colors.white,
@@ -403,6 +414,148 @@ class CampoTexto extends StatelessWidget {
         ),
         child: campo,
       ),
+    );
+  }
+}
+
+/// Deja solo los 9 dígitos de un celular chileno. Al pegar
+/// "+56 9 1234 5678" quita el 56 del país.
+class FormatoCelular extends TextInputFormatter {
+  const FormatoCelular();
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue anterior,
+    TextEditingValue nuevo,
+  ) {
+    var d = nuevo.text.replaceAll(RegExp(r'\D'), '');
+    if (d.length > 9 && d.startsWith('56')) d = d.substring(2);
+    if (d.length > 9) d = d.substring(0, 9);
+    return TextEditingValue(
+      text: d,
+      selection: TextSelection.collapsed(offset: d.length),
+    );
+  }
+}
+
+/// Aviso en vivo de un celular de 9 dígitos, o null si está vacío o bien.
+String? avisoCelular(String digitos) {
+  if (digitos.isEmpty) return null;
+  if (!digitos.startsWith('9')) return 'Los celulares en Chile empiezan con 9.';
+  final faltan = 9 - digitos.length;
+  if (faltan > 0) {
+    return faltan == 1 ? 'Falta 1 dígito.' : 'Faltan $faltan dígitos.';
+  }
+  return null;
+}
+
+/// Celular chileno con "+56" fijo. Mientras se escribe dice cuántos dígitos
+/// faltan o si no empieza con 9; el error del envío tiene prioridad.
+class CampoCelular extends StatefulWidget {
+  const CampoCelular({
+    super.key,
+    required this.nombre,
+    required this.controlador,
+    this.foco,
+    this.error,
+    this.alEnviar,
+  });
+  final String nombre;
+  final TextEditingController controlador;
+  final FocusNode? foco;
+  final String? error;
+  final VoidCallback? alEnviar;
+  @override
+  State<CampoCelular> createState() => _CampoCelularState();
+}
+
+class _CampoCelularState extends State<CampoCelular> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controlador.addListener(_cambio);
+  }
+
+  @override
+  void dispose() {
+    widget.controlador.removeListener(_cambio);
+    super.dispose();
+  }
+
+  void _cambio() => setState(() {});
+
+  @override
+  Widget build(BuildContext context) {
+    final digitos = widget.controlador.text;
+    final aviso = avisoCelular(digitos);
+    final listo = digitos.length == 9 && aviso == null;
+    return Campo(
+      nombre: widget.nombre,
+      ayuda: '9 dígitos, empieza con 9. Ejemplo: 9 1234 5678.',
+      error: widget.error,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CampoTexto(
+            controlador: widget.controlador,
+            foco: widget.foco,
+            corto: true,
+            celular: true,
+            invalido: widget.error != null,
+            autocompletar: const [AutofillHints.telephoneNumberNational],
+            alEnviar: widget.alEnviar,
+          ),
+          if (widget.error == null && (aviso != null || listo)) ...[
+            const SizedBox(height: 6),
+            Regla(
+              texto: aviso ?? 'Celular completo.',
+              cumple: listo,
+              marcar: !listo,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Una regla con su icono: verde si se cumple; roja si se marca como
+/// incumplida; gris mientras no hay nada escrito.
+class Regla extends StatelessWidget {
+  const Regla({
+    super.key,
+    required this.texto,
+    required this.cumple,
+    this.marcar = false,
+  });
+  final String texto;
+  final bool cumple, marcar;
+  @override
+  Widget build(BuildContext context) {
+    final color = cumple
+        ? verde
+        : marcar
+        ? rojo
+        : textoSuave;
+    return Row(
+      children: [
+        Icon(
+          marcar && !cumple ? Lucide.circleX : Lucide.circleCheck,
+          size: 16,
+          color: color,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            texto,
+            style: letra(
+              tamano: 15,
+              color: color,
+              alto: 1.4,
+              peso: cumple || marcar ? 600 : 400,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -544,10 +697,14 @@ class Grupo extends StatelessWidget {
     required this.titulo,
     this.error,
     required this.children,
+    this.unaColumna = false,
   });
   final String titulo;
   final String? error;
   final List<Widget> children;
+
+  /// Una opción por fila, todas del mismo ancho (textos largos).
+  final bool unaColumna;
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
@@ -563,17 +720,34 @@ class Grupo extends StatelessWidget {
         LayoutBuilder(
           builder: (_, medidas) {
             const minimo = 210.0, espacio = 10.0;
-            final columnas = ((medidas.maxWidth + espacio) / (minimo + espacio))
-                .floor()
-                .clamp(1, 99);
-            final ancho =
-                (medidas.maxWidth - espacio * (columnas - 1)) / columnas;
-            return Wrap(
-              spacing: espacio,
-              runSpacing: espacio,
+            final columnas = unaColumna
+                ? 1
+                : ((medidas.maxWidth + espacio) / (minimo + espacio))
+                      .floor()
+                      .clamp(1, 99);
+            // Filas con la misma altura: ninguna tarjeta más alta que su
+            // vecina.
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final hijo in children)
-                  SizedBox(width: ancho, child: hijo),
+                for (var i = 0; i < children.length; i += columnas) ...[
+                  if (i > 0) const SizedBox(height: espacio),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var j = i; j < i + columnas; j++) ...[
+                          if (j > i) const SizedBox(width: espacio),
+                          Expanded(
+                            child: j < children.length
+                                ? children[j]
+                                : const SizedBox(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ],
             );
           },

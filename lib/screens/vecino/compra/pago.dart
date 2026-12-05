@@ -301,6 +301,7 @@ class _PaginaPagoState extends State<PaginaPago> {
                 focusNode: focoMarcas,
                 child: Grupo(
                   titulo: 'Antes de pagar, confirma que leíste:',
+                  unaColumna: true,
                   error: errorMarcas,
                   children: [
                     for (final MapEntry(:key, :value) in condiciones.entries)

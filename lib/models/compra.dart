@@ -86,3 +86,9 @@ class Credencial {
     );
   }
 }
+
+/// "Tienes 1 bolsa reservada (máximo 3 a la vez)." El máximo es por vecino
+/// (RNF-29), no el stock de la oferta.
+String textoRetenidas(int retenidas, int maximo) =>
+    'Tienes $retenidas ${retenidas == 1 ? 'bolsa reservada' : 'bolsas reservadas'}'
+    ' (máximo $maximo a la vez).';

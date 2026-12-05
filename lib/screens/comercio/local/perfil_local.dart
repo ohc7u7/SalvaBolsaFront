@@ -351,14 +351,12 @@ class _SeccionDatosState extends State<_SeccionDatos> {
           ),
         ),
         const SizedBox(height: 28),
-        texto(
-          'telefonoContacto',
-          'Teléfono de contacto',
-          fono,
-          ayuda: 'Celular de 9 dígitos. Ejemplo: 912345678.',
-          corto: true,
-          soloNumeros: true,
-          teclado: TextInputType.phone,
+        CampoCelular(
+          nombre: 'Teléfono de contacto',
+          controlador: fono,
+          foco: focos['telefonoContacto'],
+          error: errores['telefonoContacto'],
+          alEnviar: guardar,
         ),
         const SizedBox(height: 28),
         lista(

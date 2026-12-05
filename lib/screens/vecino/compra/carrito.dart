@@ -193,7 +193,7 @@ class _PaginaCarritoState extends State<PaginaCarrito> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        'Bolsas retenidas: ${c.bolsasRetenidas} de ${c.maxBolsasRetenidas}',
+        textoRetenidas(c.bolsasRetenidas, c.maxBolsasRetenidas),
         style: letra(peso: 650, alto: 1.6),
       ),
       const SizedBox(height: 16),

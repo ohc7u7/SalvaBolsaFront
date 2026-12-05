@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/tema.dart';
+import '../../../models/compra.dart';
 import '../../../widgets/iconos.dart';
 import '../rescates/reglas_rescates.dart';
 import 'reglas_compra.dart';
@@ -108,8 +109,7 @@ class _RetencionState extends State<Retencion> {
                   ),
                 if (widget.retenidas != null && widget.maximo != null)
                   Text(
-                    'Bolsas retenidas: ${widget.retenidas} de '
-                    '${widget.maximo}',
+                    textoRetenidas(widget.retenidas!, widget.maximo!),
                     style: letra(tamano: 15, color: textoSuave, alto: 1.5),
                   ),
               ],

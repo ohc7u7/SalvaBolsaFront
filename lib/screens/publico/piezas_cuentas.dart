@@ -92,12 +92,28 @@ class CampoClave extends StatefulWidget {
 
 class _CampoClaveState extends State<CampoClave> {
   bool mostrar = false;
+
   @override
-  Widget build(BuildContext context) => Campo(
-    nombre: widget.nombre,
-    ayuda: widget.nueva ? reglaPassword : null,
-    error: widget.error,
-    child: CampoTexto(
+  void initState() {
+    super.initState();
+    widget.controlador.addListener(_cambio);
+  }
+
+  @override
+  void dispose() {
+    widget.controlador.removeListener(_cambio);
+    super.dispose();
+  }
+
+  void _cambio() {
+    if (widget.nueva) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clave = widget.controlador.text;
+    final escrita = clave.isNotEmpty;
+    final campo = CampoTexto(
       controlador: widget.controlador,
       foco: widget.foco,
       invalido: widget.error != null,
@@ -116,8 +132,26 @@ class _CampoClaveState extends State<CampoClave> {
         ),
         onPressed: () => setState(() => mostrar = !mostrar),
       ),
-    ),
-  );
+    );
+    return Campo(
+      nombre: widget.nombre,
+      error: widget.error,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          campo,
+          if (widget.nueva) ...[
+            const SizedBox(height: 8),
+            // RF-01: de 8 a 72 caracteres, con letras y números.
+            for (final (texto, cumple) in reglasPassword(clave)) ...[
+              Regla(texto: texto, cumple: cumple, marcar: escrita),
+              const SizedBox(height: 2),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 /// Casilla obligatoria de términos de uso y política de privacidad (RF-01).

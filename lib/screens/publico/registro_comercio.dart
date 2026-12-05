@@ -175,13 +175,11 @@ class _RegistroComercioState extends State<RegistroComercio> {
                 teclado: TextInputType.emailAddress,
                 autocompletar: const [AutofillHints.email],
               ),
-              texto(
-                'responsable.telefono',
-                'Celular',
-                ayuda: 'Ejemplo: 9 1234 5678.',
-                corto: true,
-                teclado: TextInputType.phone,
-                autocompletar: const [AutofillHints.telephoneNumber],
+              CampoCelular(
+                nombre: 'Celular',
+                controlador: textos['responsable.telefono']!,
+                foco: focos['responsable.telefono'],
+                error: errores['responsable.telefono'],
               ),
               CampoClave(
                 nombre: 'Contraseña',
@@ -225,12 +223,11 @@ class _RegistroComercioState extends State<RegistroComercio> {
                   alCambiar: (v) => setState(() => comuna = v),
                 ),
               ),
-              texto(
-                'local.telefonoContacto',
-                'Teléfono de contacto del local',
-                ayuda: 'Celular. Ejemplo: 9 1234 5678.',
-                corto: true,
-                teclado: TextInputType.phone,
+              CampoCelular(
+                nombre: 'Teléfono de contacto del local',
+                controlador: textos['local.telefonoContacto']!,
+                foco: focos['local.telefonoContacto'],
+                error: errores['local.telefonoContacto'],
               ),
               texto(
                 'local.horaCierre',

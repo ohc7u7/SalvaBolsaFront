@@ -152,18 +152,11 @@ class _RegistroVecinoState extends State<RegistroVecino> {
                   autocompletar: const [AutofillHints.email],
                 ),
               ),
-              Campo(
+              CampoCelular(
                 nombre: 'Celular',
-                ayuda: 'Ejemplo: 9 1234 5678.',
+                controlador: celular,
+                foco: focos['telefono'],
                 error: errores['telefono'],
-                child: CampoTexto(
-                  controlador: celular,
-                  foco: focos['telefono'],
-                  corto: true,
-                  invalido: errores.containsKey('telefono'),
-                  teclado: TextInputType.phone,
-                  autocompletar: const [AutofillHints.telephoneNumber],
-                ),
               ),
               CampoClave(
                 nombre: 'Contraseña',
