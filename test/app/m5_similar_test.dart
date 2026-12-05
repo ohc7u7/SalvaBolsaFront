@@ -89,7 +89,7 @@ void main() {
     final api = await abrir(t, '/comercio/bolsas/vigente/similar');
     expect(find.text('1 DE 2'), findsOneWidget);
     expect(find.text('Bolsa de pan'), findsOneWidget);
-    expect([for (var i = 0; i < 3; i++) texto(i)], ['4', '9500', '2990']);
+    expect([for (var i = 0; i < 3; i++) texto(i)], ['4', '9.500', '2.990']);
     // Las horas se eligen de una lista, no se escriben.
     expect(find.byType(TextField), findsNWidgets(3));
     expect(find.text('19:00'), findsOneWidget);
@@ -129,10 +129,11 @@ void main() {
     expect(texto(2), '4.750');
     expect(find.text('20:15'), findsOneWidget);
 
-    // Un inicio posterior al fin.
+    // Un inicio posterior al fin borra el fin: hay que elegirlo de nuevo.
     await elegir(t, 1, '20:30');
+    expect(find.text('20:15'), findsNothing);
     await pulsar(t, find.text('Revisar publicación'));
-    expect(find.text('El fin debe ser después del inicio.'), findsOneWidget);
+    expect(find.text('Elige la hora de fin.'), findsOneWidget);
     expect(listaEnfocada(), isTrue);
     expect(
       api.contar('POST', '/comercios/me/publicaciones/previsualizacion'),

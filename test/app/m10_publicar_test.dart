@@ -46,7 +46,7 @@ void main() {
     await pulsar(t, find.text('Usar en una bolsa'));
     expect(find.text('Crear una bolsa'), findsWidgets);
     expect(find.text('Bolsa de pan'), findsOneWidget);
-    expect(texto(1), '9500');
+    expect(texto(1), '9.500');
     expect(find.text('19:00'), findsOneWidget);
     expect(find.text('20:15'), findsOneWidget);
     expect(find.textContaining('Tu local cierra a las 21:00'), findsOneWidget);
@@ -75,17 +75,17 @@ void main() {
     expect(find.text('Elige un producto'), findsOneWidget);
     expect(find.textContaining('Tu local cierra'), findsNothing);
     await elegir(t, 0, 'Bolsa de pan');
-    expect(texto(1), '9500');
+    expect(texto(1), '9.500');
     await t.enterText(campo(0), '2');
     await t.enterText(campo(2), '4000');
     await elegir(t, 1, '20:00');
     await pulsar(t, find.byType(DropdownButtonFormField<String>).at(2));
     await t.scrollUntilVisible(
-      find.text('21:30').last,
+      find.text('21:00').last,
       100,
       scrollable: find.byType(Scrollable).last,
     );
-    await pulsar(t, find.text('21:30').last);
+    await pulsar(t, find.text('21:00').last);
     await pulsar(t, find.text('Revisar publicación'));
     expect(
       find.text('La ventana debe terminar antes del cierre del local.'),

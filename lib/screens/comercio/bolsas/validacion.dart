@@ -1,3 +1,4 @@
+import '../../../widgets/formulario.dart';
 import '../../../models/publicacion.dart';
 import '../../../services/cliente.dart';
 import '../../../services/formato.dart';
@@ -26,8 +27,8 @@ class FormularioPublicacion {
     return FormularioPublicacion(
       plantillaId: activas.contains(b.plantillaId) ? b.plantillaId : '',
       cantidad: '${b.cantidad}',
-      valorMinimo: '${b.valorMinimoGarantizado}',
-      precio: '${b.precioRemate}',
+      valorMinimo: conMiles('${b.valorMinimoGarantizado}'),
+      precio: conMiles('${b.precioRemate}'),
       inicio: horaDeCampo(b.ventanaInicio),
       fin: horaDeCampo(b.ventanaFin),
     );
@@ -137,8 +138,11 @@ String limiteRetiro(String fin, String cierre) {
   return m < _minutos(cierre) ? _hhmm(m) : cierre;
 }
 
-// Las horas se eligen de 15 en 15 minutos.
-const _paso = 15, _ultima = 23 * 60 + 45;
+// Las horas se eligen de 15 en 15 minutos, en horario laboral: de 07:00
+// a 21:00.
+const _paso = 15, _primera = 7 * 60, _ultima = 21 * 60;
+int _menor(int a, int b) => a < b ? a : b;
+int _mayor(int a, int b) => a > b ? a : b;
 
 List<String> _ordenar(Iterable<int> minutos, String? actual) {
   final todas = {...minutos, ?(actual == null ? null : _minutos(actual))};
@@ -148,8 +152,11 @@ List<String> _ordenar(Iterable<int> minutos, String? actual) {
 /// Horas de inicio: desde el cuarto de hora en curso hasta antes del
 /// cierre. [actual] se agrega aunque no calce, para no perder lo copiado.
 List<String> horasInicio(DateTime ahora, {String? cierre, String? actual}) {
-  final desde = _minutos(horaDeCampo(ahora)) ~/ _paso * _paso;
-  final hasta = cierre == null ? _ultima : _minutos(cierre) - 1;
+  final desde = _mayor(_minutos(horaDeCampo(ahora)) ~/ _paso * _paso, _primera);
+  final hasta = _menor(
+    cierre == null ? _ultima : _minutos(cierre) - 1,
+    _ultima - _paso,
+  );
   return _ordenar([for (var m = desde; m <= hasta; m += _paso) m], actual);
 }
 
@@ -164,11 +171,11 @@ List<String> horasFin(
     _minutos(horaDeCampo(ahora)),
     if (inicio != null) _minutos(inicio),
   ].reduce((a, b) => a > b ? a : b);
-  final hasta = cierre == null ? _ultima : _minutos(cierre);
+  final hasta = _menor(cierre == null ? _ultima : _minutos(cierre), _ultima);
   return _ordenar([
     for (var m = (despues ~/ _paso + 1) * _paso; m <= hasta; m += _paso) m,
     // El cierre puede no calzar con los cuartos de hora.
-    if (cierre != null && hasta > despues) hasta,
+    if (hasta > despues) hasta,
   ], actual);
 }
 

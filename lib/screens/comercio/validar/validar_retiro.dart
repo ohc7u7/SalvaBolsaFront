@@ -153,7 +153,7 @@ class _PaginaValidarState extends State<PaginaValidar> {
           controlador: codigo,
           foco: focoCodigo,
           corto: true,
-          teclado: TextInputType.number,
+          soloNumeros: true,
           invalido: intento && errorCodigo != null,
           pista: '482913',
           alEnviar: verificar,

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -248,8 +249,17 @@ class CampoTexto extends StatelessWidget {
     this.alEnviar,
     this.oculto = false,
     this.sufijo,
+    this.soloNumeros = false,
+    this.pesos = false,
   });
   final TextEditingController controlador;
+
+  /// Solo deja escribir dígitos (cantidades, códigos, cuentas).
+  final bool soloNumeros;
+
+  /// Monto en pesos: solo dígitos, con "$" delante y el punto de miles al
+  /// escribir ("6700" se ve "6.700").
+  final bool pesos;
 
   /// Oculta lo escrito (contraseñas).
   final bool oculto;
@@ -282,7 +292,13 @@ class CampoTexto extends StatelessWidget {
       autocorrect: !oculto,
       minLines: lineas,
       maxLines: lineas,
-      keyboardType: lineas > 1 ? TextInputType.multiline : teclado,
+      keyboardType: lineas > 1
+          ? TextInputType.multiline
+          : (soloNumeros || pesos ? TextInputType.number : teclado),
+      inputFormatters: [
+        if (soloNumeros || pesos) FilteringTextInputFormatter.digitsOnly,
+        if (pesos) const FormatoMiles(),
+      ],
       autofillHints: autocompletar,
       onChanged: alCambiar,
       onSubmitted: alEnviar == null ? null : (_) => alEnviar!(),
@@ -292,6 +308,8 @@ class CampoTexto extends StatelessWidget {
         isDense: true,
         hintText: pista,
         hintStyle: letra(color: textoSuave, alto: 1.5),
+        prefixText: pesos ? '\$ ' : null,
+        prefixStyle: letra(color: texto, alto: 1.5),
         filled: true,
         fillColor: soloLectura ? arena : Colors.white,
         contentPadding: const EdgeInsets.symmetric(
@@ -317,6 +335,44 @@ class CampoTexto extends StatelessWidget {
   }
 }
 
+/// Pone el punto de miles mientras se escribe: "6700" → "6.700". Recibe
+/// solo dígitos (va después de [FilteringTextInputFormatter.digitsOnly]).
+class FormatoMiles extends TextInputFormatter {
+  const FormatoMiles();
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue anterior,
+    TextEditingValue nuevo,
+  ) {
+    final digitos = nuevo.text.replaceAll('.', '');
+    final texto = conMiles(digitos);
+    // El cursor queda tras la misma cantidad de dígitos que antes.
+    final antes = nuevo.text
+        .substring(0, nuevo.selection.end.clamp(0, nuevo.text.length))
+        .replaceAll('.', '')
+        .length;
+    var pos = 0, vistos = 0;
+    while (pos < texto.length && vistos < antes) {
+      if (texto[pos] != '.') vistos++;
+      pos++;
+    }
+    return TextEditingValue(
+      text: texto,
+      selection: TextSelection.collapsed(offset: pos),
+    );
+  }
+}
+
+/// "6700" → "6.700". Recibe solo dígitos.
+String conMiles(String digitos) {
+  final b = StringBuffer();
+  for (var i = 0; i < digitos.length; i++) {
+    if (i > 0 && (digitos.length - i) % 3 == 0) b.write('.');
+    b.write(digitos[i]);
+  }
+  return b.toString();
+}
+
 /// Lista desplegable (comuna, minutos, producto) con el mismo aspecto.
 class CampoLista<T> extends StatelessWidget {
   const CampoLista({
@@ -328,11 +384,15 @@ class CampoLista<T> extends StatelessWidget {
     this.invalido = false,
     this.corto = true,
     this.pista,
+    this.activo = true,
   });
 
   /// Null si todavía no se elige nada: se ve la pista.
   final T? valor;
   final bool corto;
+
+  /// Falso mientras falte elegir otro campo antes (se ve la pista).
+  final bool activo;
   final String? pista;
   final Map<T, String> opciones;
   final ValueChanged<T> alCambiar;
@@ -345,9 +405,13 @@ class CampoLista<T> extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: corto ? 260 : double.infinity),
       child: DropdownButtonFormField<T>(
         initialValue: valor,
+        key: ValueKey('$valor$activo'),
         hint: pista == null
             ? null
             : Text(pista!, style: letra(color: texto, alto: 1.5)),
+        disabledHint: pista == null
+            ? null
+            : Text(pista!, style: letra(color: textoSuave, alto: 1.5)),
         focusNode: foco,
         isExpanded: true,
         icon: const Icon(Lucide.chevronDown, size: 20, color: verdeOscuro),
@@ -361,6 +425,10 @@ class CampoLista<T> extends StatelessWidget {
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 14,
             vertical: 12,
+          ),
+          disabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(radio),
+            borderSide: const BorderSide(color: borde),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(radio),
@@ -378,16 +446,18 @@ class CampoLista<T> extends StatelessWidget {
           for (final MapEntry(:key, :value) in opciones.entries)
             DropdownMenuItem(value: key, child: Text(value)),
         ],
-        onChanged: (v) {
-          if (v == null) return;
-          // Se avisa en el cuadro siguiente, ya cerrada la lista: si la
-          // página cambia de alto mientras se cierra (por ejemplo, al
-          // quitar un error) con la página desplazada, la accesibilidad de
-          // Flutter 3.50 falla.
-          WidgetsBinding.instance
-            ..addPostFrameCallback((_) => alCambiar(v))
-            ..scheduleFrame();
-        },
+        onChanged: !activo
+            ? null
+            : (v) {
+                if (v == null) return;
+                // Se avisa en el cuadro siguiente, ya cerrada la lista: si la
+                // página cambia de alto mientras se cierra (por ejemplo, al
+                // quitar un error) con la página desplazada, la accesibilidad de
+                // Flutter 3.50 falla.
+                WidgetsBinding.instance
+                  ..addPostFrameCallback((_) => alCambiar(v))
+                  ..scheduleFrame();
+              },
       ),
     ),
   );

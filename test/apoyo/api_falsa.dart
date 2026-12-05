@@ -295,7 +295,7 @@ class ApiFalsa {
       if (fin.compareTo('2026-12-04T12:00') <= 0) {
         return _error(422, 'VENTANA_INVALIDA', 'Horario inválido.');
       }
-      if (fin.substring(11, 16).compareTo('21:00') > 0) {
+      if (fin.substring(11, 16).compareTo('21:00') >= 0) {
         return _error(
           422,
           'VENTANA_POSTERIOR_AL_CIERRE',

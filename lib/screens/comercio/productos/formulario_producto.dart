@@ -82,7 +82,7 @@ class _EstadoFormulario extends State<FormularioProductoPagina> {
       });
       nombre.text = f.nombre;
       descripcion.text = f.descripcion;
-      valor.text = f.valor;
+      valor.text = conMiles(f.valor.replaceAll(RegExp(r'\D'), ''));
     } catch (fallo) {
       if (mounted) setState(() => errorCarga = comoErrorApi(fallo));
     } finally {
@@ -246,14 +246,15 @@ class _EstadoFormulario extends State<FormularioProductoPagina> {
                 ],
               ),
               Campo(
-                nombre: 'Valor de referencia en pesos',
+                nombre: 'Valor de referencia',
                 ayuda: 'Se sugerirá como valor mínimo garantizado al publicar.',
                 error: errores['valor'],
                 child: CampoTexto(
                   controlador: valor,
                   foco: focos['valor'],
                   corto: true,
-                  teclado: TextInputType.number,
+                  pesos: true,
+                  pista: 'Ej.: 6.000',
                   invalido: errores.containsKey('valor'),
                   alEnviar: guardar,
                 ),

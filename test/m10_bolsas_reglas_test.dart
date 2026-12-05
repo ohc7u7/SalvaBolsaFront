@@ -47,9 +47,9 @@ void main() {
     expect(inicio.last, '20:45');
     final fin = horasFin(ahora, cierre: '21:10', inicio: '19:00');
     expect(fin.first, '19:15');
-    expect(fin.last, '21:10');
+    expect(fin.last, '21:00'); // Horario laboral: hasta las 21:00.
     expect(horasFin(ahora).first, '12:15');
-    expect(horasFin(ahora).last, '23:45');
+    expect(horasFin(ahora).last, '21:00');
     // Lo copiado se conserva aunque no calce.
     expect(horasFin(ahora, actual: '11:00').first, '11:00');
     expect(horasInicio(ahora, actual: '12:07'), contains('12:07'));

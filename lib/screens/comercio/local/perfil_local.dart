@@ -188,6 +188,7 @@ class _PaginaLocalState extends State<PaginaLocal> {
       String? ayuda,
       bool corto = false,
       TextInputType? teclado,
+      bool soloNumeros = false,
     }) => Campo(
       nombre: nombre,
       ayuda: ayuda,
@@ -197,6 +198,7 @@ class _PaginaLocalState extends State<PaginaLocal> {
         foco: focos[campo],
         corto: corto,
         teclado: teclado,
+        soloNumeros: soloNumeros,
         invalido: errores.containsKey(campo),
         alEnviar: guardar,
       ),
@@ -242,7 +244,7 @@ class _PaginaLocalState extends State<PaginaLocal> {
           numero,
           ayuda: 'Solo números, entre 6 y 20 dígitos.',
           corto: true,
-          teclado: TextInputType.number,
+          soloNumeros: true,
         ),
         const SizedBox(height: 28),
         if (errorGuardar != null) ...[

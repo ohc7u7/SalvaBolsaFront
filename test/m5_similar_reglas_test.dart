@@ -6,8 +6,8 @@ import 'package:salvabolsa/services/formato.dart';
 FormularioPublicacion bueno() => FormularioPublicacion(
   plantillaId: 'p1',
   cantidad: '4',
-  valorMinimo: '9500',
-  precio: '2990',
+  valorMinimo: '9.500',
+  precio: '2.990',
   inicio: '19:00',
   fin: '20:15',
 );

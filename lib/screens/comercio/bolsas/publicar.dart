@@ -155,8 +155,9 @@ class _PaginaPublicarState extends State<PaginaPublicar> {
   void _elegir(String id) {
     formulario.plantillaId = id;
     if (valor.text.trim().isEmpty) {
-      valor.text =
-          '${activas.firstWhere((p) => p.plantillaId == id).valorReferencia}';
+      valor.text = conMiles(
+        '${activas.firstWhere((p) => p.plantillaId == id).valorReferencia}',
+      );
     }
   }
 
@@ -326,28 +327,38 @@ class _PaginaPublicarState extends State<PaginaPublicar> {
     Widget texto(
       String campo,
       String nombre, {
-      String? ayuda,
+      required String pista,
       bool corto = false,
+      bool pesos = false,
+      bool activo = true,
     }) => Campo(
       nombre: nombre,
-      ayuda: ayuda,
       error: errores[campo],
       child: CampoTexto(
         controlador: _textos[campo]!,
         foco: focos[campo],
         corto: corto,
-        teclado: TextInputType.number,
+        soloNumeros: !pesos,
+        pesos: pesos,
+        soloLectura: !activo,
+        pista: pista,
         invalido: errores.containsKey(campo),
         alEnviar: revisar,
       ),
     );
 
-    Widget hora(String campo, String nombre, List<String> opciones) => Campo(
+    Widget hora(
+      String campo,
+      String nombre,
+      List<String> opciones, {
+      bool activo = true,
+    }) => Campo(
       nombre: nombre,
       error: errores[campo],
       child: CampoLista<String>(
         valor: leerHora(campo == 'inicio' ? formulario.inicio : formulario.fin),
-        pista: 'Elige una hora',
+        activo: activo,
+        pista: activo ? 'Elige una hora' : 'Primero elige el inicio',
         corto: false,
         foco: focos[campo],
         invalido: errores.containsKey(campo),
@@ -355,6 +366,9 @@ class _PaginaPublicarState extends State<PaginaPublicar> {
         alCambiar: (v) => setState(() {
           if (campo == 'inicio') {
             formulario.inicio = v;
+            // Un fin que ya no queda después del nuevo inicio se borra.
+            final fin = leerHora(formulario.fin);
+            if (fin != null && fin.compareTo(v) <= 0) formulario.fin = '';
           } else {
             formulario.fin = v;
           }
@@ -403,35 +417,59 @@ class _PaginaPublicarState extends State<PaginaPublicar> {
                 }),
               ),
             ),
-            texto('cantidad', 'Cantidad de bolsas', corto: true),
+            texto(
+              'cantidad',
+              'Cantidad de bolsas',
+              pista: 'Ej.: 5',
+              corto: true,
+            ),
             Pares(
               children: [
                 texto(
                   'valorMinimo',
-                  'Valor mínimo por bolsa',
-                  ayuda: 'Lo que vale su contenido a precio normal, en pesos.',
+                  'Valor normal',
+                  pista: 'Ej.: 6.000',
+                  pesos: true,
                 ),
                 texto(
                   'precio',
-                  'Precio por bolsa',
-                  ayuda: 'Como máximo, la mitad del valor mínimo.',
+                  'Precio de venta',
+                  pista: leerPesos(formulario.valorMinimo) == null
+                      ? 'Primero el valor normal'
+                      : 'Ej.: 2.990',
+                  pesos: true,
+                  activo: leerPesos(formulario.valorMinimo) != null,
                 ),
+              ],
+            ),
+            Text(
+              'Valor normal: lo que vale el contenido de una bolsa. El precio '
+              'de venta es como máximo la mitad.',
+              style: letra(color: textoSuave, alto: 1.6),
+            ),
+            Pares(
+              children: [
                 hora(
                   'inicio',
-                  'Inicio del retiro, hoy',
+                  'Retiro desde',
                   horasInicio(ahora, cierre: cierre, actual: inicio),
                 ),
                 hora(
                   'fin',
-                  'Fin del retiro, hoy',
+                  'Retiro hasta',
                   horasFin(
                     ahora,
                     cierre: cierre,
                     inicio: inicio,
                     actual: leerHora(formulario.fin),
                   ),
+                  activo: inicio != null,
                 ),
               ],
+            ),
+            Text(
+              'El retiro es hoy, entre las 07:00 y las 21:00.',
+              style: letra(color: textoSuave, alto: 1.6),
             ),
             if (cierre != null)
               Text(
