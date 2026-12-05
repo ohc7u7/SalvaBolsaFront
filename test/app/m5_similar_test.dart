@@ -67,17 +67,33 @@ String texto(int i) =>
 bool enfocado(int i) =>
     (campo(i).evaluate().single.widget as TextField).focusNode!.hasFocus;
 
+/// Listas de la página: 0 producto, 1 inicio y 2 fin.
+Finder lista(int i) => find.byType(DropdownButtonFormField<String>).at(i);
+
+Future<void> elegir(WidgetTester t, int i, String opcion) async {
+  await pulsar(t, lista(i));
+  await pulsar(t, find.text(opcion).last);
+}
+
+bool listaEnfocada() =>
+    FocusManager.instance.primaryFocus!.context!
+        .findAncestorWidgetOfExactType<DropdownButtonFormField<String>>() !=
+    null;
+
 void main() {
   setUp(() => guardarAcceso(null));
 
-  testWidgets('copia los datos, calcula y revisa sin publicar', (t) async {
+  testWidgets('copia los datos, revisa con el servidor y vuelve sin perder', (
+    t,
+  ) async {
     final api = await abrir(t, '/comercio/bolsas/vigente/similar');
     expect(find.text('1 DE 2'), findsOneWidget);
     expect(find.text('Bolsa de pan'), findsOneWidget);
-    expect(
-      [for (var i = 0; i < 5; i++) texto(i)],
-      ['4', '9500', '2990', '19:00', '20:15'],
-    );
+    expect([for (var i = 0; i < 3; i++) texto(i)], ['4', '9500', '2990']);
+    // Las horas se eligen de una lista, no se escriben.
+    expect(find.byType(TextField), findsNWidgets(3));
+    expect(find.text('19:00'), findsOneWidget);
+    expect(find.text('20:15'), findsOneWidget);
     expect(find.text('68 %'), findsOneWidget);
     expect(find.text(r'$11.960'), findsOneWidget);
     expect(
@@ -94,34 +110,43 @@ void main() {
     );
     expect(find.text('49 %'), findsOneWidget);
     expect(enfocado(2), isTrue);
+    expect(api.pedidos.where((r) => r.method != 'GET'), isEmpty);
 
     await t.enterText(campo(2), '4.750');
     await pulsar(t, find.text('Revisar publicación'));
-    expect(find.textContaining('No encontramos errores'), findsOneWidget);
-    expect(find.text('50 %'), findsOneWidget);
+    expect(
+      api.contar('POST', '/comercios/me/publicaciones/previsualizacion'),
+      1,
+    );
+    expect(find.text('2 DE 2'), findsOneWidget);
     expect(find.text(r'$19.000'), findsOneWidget);
+    expect(find.text('19:00–20:15'), findsOneWidget);
+    expect(find.text('20:30'), findsOneWidget);
 
-    // Al cambiar algo, el aviso desaparece.
-    await t.enterText(campo(0), '5');
-    await t.pumpAndSettle();
-    expect(find.textContaining('No encontramos errores'), findsNothing);
+    // "Editar datos" vuelve al paso 1 con lo escrito.
+    await pulsar(t, find.text('Editar datos'));
+    expect(find.text('1 DE 2'), findsOneWidget);
+    expect(texto(2), '4.750');
+    expect(find.text('20:15'), findsOneWidget);
 
-    // Un horario que termina antes de empezar.
-    await t.enterText(campo(4), '18:00');
+    // Un inicio posterior al fin.
+    await elegir(t, 1, '20:30');
     await pulsar(t, find.text('Revisar publicación'));
     expect(find.text('El fin debe ser después del inicio.'), findsOneWidget);
-    expect(enfocado(4), isTrue);
-    expect(api.pedidos.where((r) => r.method != 'GET'), isEmpty);
+    expect(listaEnfocada(), isTrue);
+    expect(
+      api.contar('POST', '/comercios/me/publicaciones/previsualizacion'),
+      1,
+    );
 
     await pulsar(t, find.text('Cancelar'));
-    expect(find.text('Bolsas'), findsWidgets);
     expect(find.text('Crear una bolsa similar'), findsNothing);
   });
 
-  testWidgets('horario vencido y producto archivado se avisan al abrir', (
+  testWidgets('horario vencido y producto archivado: se corrige y publica', (
     t,
   ) async {
-    await abrir(t, '/comercio/bolsas/vencida/similar', ancho: 390);
+    final api = await abrir(t, '/comercio/bolsas/vencida/similar', ancho: 390);
     expect(
       find.text('El producto original ya no está disponible.'),
       findsOneWidget,
@@ -135,19 +160,32 @@ void main() {
     expect(find.text('Bolsa de lácteos'), findsNothing);
 
     await pulsar(t, find.text('Revisar publicación'));
-    final foco = FocusManager.instance.primaryFocus!.context!;
-    expect(
-      foco.findAncestorWidgetOfExactType<DropdownButtonFormField<String>>(),
-      isNotNull,
-    );
+    expect(listaEnfocada(), isTrue);
 
-    await pulsar(t, find.text('Elige un producto'));
-    await pulsar(t, find.text('Bolsa de pan').last);
-    await t.enterText(campo(3), '13:00');
-    await t.enterText(campo(4), '14:30');
+    await elegir(t, 0, 'Bolsa de pan');
+    await elegir(t, 1, '13:00');
+    await elegir(t, 2, '14:30');
     await pulsar(t, find.text('Revisar publicación'));
-    expect(find.textContaining('No encontramos errores'), findsOneWidget);
     expect(find.text('Elige un producto guardado.'), findsNothing);
+    expect(find.text('2 DE 2'), findsOneWidget);
+
+    // Sin la declaración sanitaria el botón no publica (RF-09 A2).
+    expect(find.text('Publicar 4 bolsas'), findsOneWidget);
+    expect(desactivado('Publicar 4 bolsas'), isTrue);
+    await pulsar(t, find.textContaining('Declaro que los productos'));
+    // Doble clic: una sola publicación.
+    await t.ensureVisible(find.text('Publicar 4 bolsas'));
+    await t.tap(find.text('Publicar 4 bolsas'));
+    await t.tap(find.text('Publicar 4 bolsas'));
+    await t.pumpAndSettle();
+    expect(api.contar('POST', '/comercios/me/publicaciones'), 1);
+    final enviado = api.pedidos.lastWhere((r) => r.method == 'POST');
+    expect(enviado.headers['X-Idempotency-Key'], isNotNull);
+    expect(
+      enviado.body,
+      contains('"ventanaInicio":"2026-12-04T13:00:00-03:00"'),
+    );
+    expect(find.text('Tus 4 bolsas ya están publicadas.'), findsOneWidget);
   });
 
   testWidgets('ajena, inexistente o inválida: mismo mensaje', (t) async {
@@ -211,8 +249,14 @@ void main() {
         reason: etiqueta,
       );
     }
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 3; i++) {
       expect(t.getSize(campo(i)).height, greaterThanOrEqualTo(44));
     }
   });
 }
+
+bool desactivado(String texto) => find
+    .ancestor(of: find.text(texto), matching: find.byType(TextButton))
+    .evaluate()
+    .map((e) => (e.widget as TextButton).onPressed == null)
+    .single;

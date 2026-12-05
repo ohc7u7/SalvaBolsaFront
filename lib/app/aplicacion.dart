@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import '../services/cliente.dart';
-import '../screens/comercio/bolsas/similar.dart';
+import '../screens/comercio/bolsas/publicar.dart';
 import '../screens/comercio/productos/detalle.dart';
 import '../screens/comercio/productos/formulario_producto.dart';
 import '../screens/comercio/productos/lista.dart';
@@ -143,11 +143,21 @@ class _AplicacionState extends State<Aplicacion> {
           cliente: cliente,
           filtros: leerFiltros(state.uri.queryParametersAll),
         );
+      case '/comercio/bolsas/nueva':
+        final producto = state.uri.queryParameters['producto'];
+        return PaginaPublicar(
+          key: ValueKey(producto),
+          cliente: cliente,
+          avisos: avisos,
+          productoId: producto,
+          reloj: widget.reloj,
+        );
       case '/comercio/bolsas/:id/similar':
-        return PaginaSimilar(
+        return PaginaPublicar(
           key: ValueKey(id),
           cliente: cliente,
-          id: id!,
+          avisos: avisos,
+          similarId: id,
           reloj: widget.reloj,
         );
       case descubrir:

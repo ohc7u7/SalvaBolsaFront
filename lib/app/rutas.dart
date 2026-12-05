@@ -17,6 +17,8 @@ const paginas = {
   '/comercio/productos/:id': 'Producto guardado',
   '/comercio/productos/:id/editar': 'Editar producto',
   '/comercio/bolsas': 'Bolsas',
+  '/comercio/bolsas/nueva': 'Crear una bolsa',
+  '/comercio/bolsas/:id': 'Bolsa publicada',
   '/comercio/bolsas/:id/similar': 'Crear una bolsa similar',
   '/comercio/saldo': 'Saldo y retiro de fondos',
   '/comercio/local': 'Perfil del local',
