@@ -146,3 +146,17 @@ String distancia(int metros) {
   final decimas = (metros + 50) ~/ 100;
   return '${_miles(decimas ~/ 10)},${decimas % 10} km';
 }
+
+/// Día de Chile, "2026-12-04".
+String fechaChile(DateTime instante) {
+  final c = horaChile(instante);
+  return '${c.year}-${_dos(c.month)}-${_dos(c.day)}';
+}
+
+/// "19:00" de hoy en Chile → "2026-12-04T19:00:00-03:00", con la zona del
+/// día de [ahora].
+String instanteDeHoy(String horaMinuto, DateTime ahora) {
+  final desfase = horaChile(ahora).difference(ahora.toUtc()).inHours;
+  final signo = desfase < 0 ? '-' : '+';
+  return '${fechaChile(ahora)}T$horaMinuto:00$signo${_dos(desfase.abs())}:00';
+}
