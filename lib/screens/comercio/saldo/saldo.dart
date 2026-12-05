@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,15 +18,72 @@ import '../piezas_dinero.dart';
 
 const rutaSaldo = '/comercio/saldo', rutaLocal = '/comercio/local';
 
-/// Saldo con las páginas de retiros y de movimientos (desde 0). En la
-/// dirección se cuentan desde 1: "?pagina=2&movimientos=3".
-String rutaSaldoEn({int retiros = 0, int movimientos = 0}) => Uri(
+/// Filtros de los movimientos (#45): tipo y días "AAAA-MM-DD" incluidos.
+class FiltroMovimientos {
+  const FiltroMovimientos({this.tipo, this.desde, this.hasta});
+  final String? tipo, desde, hasta;
+
+  /// Desde la dirección. Se descarta lo que no sirve: un tipo
+  /// desconocido, una fecha que no existe o un "hasta" antes de "desde".
+  factory FiltroMovimientos.leer(Map<String, String> consulta) {
+    String? dia(String? texto) =>
+        texto != null && lunesDe(texto) != null ? texto : null;
+    final tipo = consulta['tipo'];
+    final desde = dia(consulta['desde']);
+    var hasta = dia(consulta['hasta']);
+    if (desde != null && hasta != null && hasta.compareTo(desde) < 0) {
+      hasta = null;
+    }
+    return FiltroMovimientos(
+      tipo: tiposMovimiento.containsKey(tipo) ? tipo : null,
+      desde: desde,
+      hasta: hasta,
+    );
+  }
+
+  bool get vacio => tipo == null && desde == null && hasta == null;
+
+  Map<String, String> escribir() => {
+    'tipo': ?tipo,
+    'desde': ?desde,
+    'hasta': ?hasta,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FiltroMovimientos &&
+      other.tipo == tipo &&
+      other.desde == desde &&
+      other.hasta == hasta;
+
+  @override
+  int get hashCode => Object.hash(tipo, desde, hasta);
+}
+
+/// Saldo con las páginas de retiros y de movimientos (desde 0) y los
+/// filtros de movimientos. En la dirección las páginas se cuentan desde 1:
+/// "?pagina=2&movimientos=3&tipo=VENTA".
+String rutaSaldoEn({
+  int retiros = 0,
+  int movimientos = 0,
+  FiltroMovimientos filtro = const FiltroMovimientos(),
+}) => Uri(
   path: rutaSaldo,
   queryParameters: {
     if (retiros > 0) 'pagina': '${retiros + 1}',
     if (movimientos > 0) 'movimientos': '${movimientos + 1}',
+    ...filtro.escribir(),
   },
 ).toString().replaceFirst(RegExp(r'\?$'), '');
+
+/// "2026-12-04" → fecha del calendario, y al revés.
+DateTime _fecha(String dia) {
+  final d = DateTime.parse('${dia}T00:00:00Z');
+  return DateTime(d.year, d.month, d.day);
+}
+
+String _texto(DateTime d) =>
+    '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 
 String rutaRetiroFondos(String id) =>
     '$rutaSaldo/retiros/${Uri.encodeComponent(id)}';
@@ -60,12 +118,14 @@ class PaginaSaldo extends StatefulWidget {
     required this.avisos,
     this.pagina = 0,
     this.paginaMovimientos = 0,
+    this.filtro = const FiltroMovimientos(),
   });
   final Cliente cliente;
   final Avisos avisos;
 
   /// Páginas de retiros y de movimientos, desde 0.
   final int pagina, paginaMovimientos;
+  final FiltroMovimientos filtro;
   @override
   State<PaginaSaldo> createState() => _PaginaSaldoState();
 }
@@ -95,7 +155,8 @@ class _PaginaSaldoState extends State<PaginaSaldo> {
   void didUpdateWidget(PaginaSaldo anterior) {
     super.didUpdateWidget(anterior);
     if (anterior.pagina != widget.pagina) cargarRetiros();
-    if (anterior.paginaMovimientos != widget.paginaMovimientos) {
+    if (anterior.paginaMovimientos != widget.paginaMovimientos ||
+        anterior.filtro != widget.filtro) {
       cargarMovimientos();
     }
   }
@@ -108,6 +169,9 @@ class _PaginaSaldoState extends State<PaginaSaldo> {
 
   Future<void> cargarMovimientos([bool silencioso = false]) async {
     final pagina = widget.paginaMovimientos;
+    final filtro = widget.filtro;
+    bool vigente() =>
+        pagina == widget.paginaMovimientos && filtro == widget.filtro;
     if (!silencioso) {
       setState(() {
         cargandoMovimientos = true;
@@ -115,19 +179,24 @@ class _PaginaSaldoState extends State<PaginaSaldo> {
       });
     }
     try {
-      final datos = await widget.cliente.listarMovimientos(pagina: pagina);
-      if (mounted && pagina == widget.paginaMovimientos) {
+      final datos = await widget.cliente.listarMovimientos(
+        pagina: pagina,
+        tipo: filtro.tipo,
+        desde: filtro.desde,
+        hasta: filtro.hasta,
+      );
+      if (mounted && vigente()) {
         setState(() {
           movimientos = datos;
           errorMovimientos = null;
         });
       }
     } catch (fallo) {
-      if (mounted && (!silencioso || movimientos == null)) {
+      if (mounted && vigente() && (!silencioso || movimientos == null)) {
         setState(() => errorMovimientos = comoErrorApi(fallo));
       }
     } finally {
-      if (mounted) setState(() => cargandoMovimientos = false);
+      if (mounted && vigente()) setState(() => cargandoMovimientos = false);
     }
   }
 
@@ -273,6 +342,8 @@ class _PaginaSaldoState extends State<PaginaSaldo> {
         style: letra(color: textoSuave, alto: 1.6),
       ),
       const SizedBox(height: 20),
+      _filtros(),
+      const SizedBox(height: 24),
       EstadoCarga(
         cargando: cargandoMovimientos && movimientos == null,
         error: errorMovimientos,
@@ -282,11 +353,82 @@ class _PaginaSaldoState extends State<PaginaSaldo> {
     ],
   );
 
+  /// Cambia los filtros y vuelve a la primera página de movimientos.
+  void filtrar(FiltroMovimientos filtro) =>
+      context.go(rutaSaldoEn(retiros: widget.pagina, filtro: filtro));
+
+  Widget _filtros() {
+    final f = widget.filtro;
+    final hoy = _fecha(fechaChile(clock.now()));
+    final primera = DateTime(hoy.year - 2, hoy.month, hoy.day);
+    Widget campo(String nombre, Widget child) => SizedBox(
+      width: 260,
+      child: Campo(nombre: nombre, child: child),
+    );
+    return Wrap(
+      spacing: 20,
+      runSpacing: 16,
+      crossAxisAlignment: WrapCrossAlignment.end,
+      children: [
+        campo(
+          'Tipo',
+          CampoLista<String>(
+            valor: f.tipo ?? '',
+            opciones: const {'': 'Todos', ...tiposMovimiento},
+            alCambiar: (tipo) => filtrar(
+              FiltroMovimientos(
+                tipo: tipo.isEmpty ? null : tipo,
+                desde: f.desde,
+                hasta: f.hasta,
+              ),
+            ),
+          ),
+        ),
+        campo(
+          'Desde',
+          CampoFecha(
+            texto: f.desde == null ? 'Cualquier fecha' : diaEscrito(f.desde!)!,
+            titulo: 'Movimientos desde',
+            valor: f.desde == null ? null : _fecha(f.desde!),
+            primera: primera,
+            // "Hasta" no puede quedar antes de "desde".
+            ultima: f.hasta == null ? hoy : _fecha(f.hasta!),
+            alCambiar: (d) => filtrar(
+              FiltroMovimientos(tipo: f.tipo, desde: _texto(d), hasta: f.hasta),
+            ),
+          ),
+        ),
+        campo(
+          'Hasta',
+          CampoFecha(
+            texto: f.hasta == null ? 'Cualquier fecha' : diaEscrito(f.hasta!)!,
+            titulo: 'Movimientos hasta',
+            valor: f.hasta == null ? null : _fecha(f.hasta!),
+            primera: f.desde == null ? primera : _fecha(f.desde!),
+            ultima: hoy,
+            alCambiar: (d) => filtrar(
+              FiltroMovimientos(tipo: f.tipo, desde: f.desde, hasta: _texto(d)),
+            ),
+          ),
+        ),
+        if (!f.vacio)
+          Boton(
+            'Quitar filtros',
+            icono: Lucide.x,
+            variante: Variante.claro,
+            alPulsar: () => filtrar(const FiltroMovimientos()),
+          ),
+      ],
+    );
+  }
+
   Widget _movimientos() {
     final m = movimientos!;
     if (m.items.isEmpty) {
       return Text(
-        widget.paginaMovimientos == 0
+        !widget.filtro.vacio
+            ? 'No hay movimientos con estos filtros.'
+            : widget.paginaMovimientos == 0
             ? 'Aún no tienes movimientos. Aparecen cuando vendes bolsas.'
             : 'No hay movimientos en esta página.',
         style: letra(color: textoSuave, alto: 1.6),
@@ -302,7 +444,11 @@ class _PaginaSaldoState extends State<PaginaSaldo> {
         Paginacion(
           pagina: widget.paginaMovimientos + 1,
           total: m.totalPaginas,
-          ir: (p) => rutaSaldoEn(retiros: widget.pagina, movimientos: p - 1),
+          ir: (p) => rutaSaldoEn(
+            retiros: widget.pagina,
+            movimientos: p - 1,
+            filtro: widget.filtro,
+          ),
         ),
       ],
     );
@@ -428,6 +574,7 @@ class _PaginaSaldoState extends State<PaginaSaldo> {
           ir: (p) => rutaSaldoEn(
             retiros: p - 1,
             movimientos: widget.paginaMovimientos,
+            filtro: widget.filtro,
           ),
         ),
       ],

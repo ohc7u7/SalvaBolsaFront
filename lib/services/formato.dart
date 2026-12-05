@@ -181,6 +181,13 @@ String? lunesDe(String dia) {
 String sumarDias(String dia, int dias) =>
     _dia(DateTime.parse('${dia}T00:00:00Z').add(Duration(days: dias)));
 
+/// Día "2026-12-04" → "4 dic 2026". Null si no es una fecha que exista.
+String? diaEscrito(String dia) {
+  if (lunesDe(dia) == null) return null;
+  final d = DateTime.parse('${dia}T00:00:00Z');
+  return '${d.day} ${_meses[d.month - 1]} ${d.year}';
+}
+
 String _dia(DateTime d) => '${d.year}-${_dos(d.month)}-${_dos(d.day)}';
 
 /// Día de Chile, "2026-12-04".

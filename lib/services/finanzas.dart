@@ -20,12 +20,28 @@ extension Finanzas on Cliente {
         ),
       );
 
-  /// Movimientos del más reciente al más antiguo (#45).
+  /// Movimientos del más reciente al más antiguo (#45), con filtros
+  /// opcionales por [tipo] y por días [desde] y [hasta] ("2026-12-04",
+  /// ambos incluidos).
   Future<PaginaMovimientos> listarMovimientos({
     int pagina = 0,
     int tamano = 20,
+    String? tipo,
+    String? desde,
+    String? hasta,
   }) async => PaginaMovimientos.fromJson(
-    await pedir('/comercios/me/finanzas/movimientos?page=$pagina&size=$tamano'),
+    await pedir(
+      Uri(
+        path: '/comercios/me/finanzas/movimientos',
+        queryParameters: {
+          'page': '$pagina',
+          'size': '$tamano',
+          'tipo': ?tipo,
+          'desde': ?desde,
+          'hasta': ?hasta,
+        },
+      ).toString(),
+    ),
   );
 
   Future<PaginaRetirosFondos> listarRetirosFondos({

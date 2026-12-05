@@ -229,6 +229,7 @@ class _AplicacionState extends State<Aplicacion> {
           avisos: avisos,
           pagina: _pagina(state.uri.queryParameters['pagina']),
           paginaMovimientos: _pagina(state.uri.queryParameters['movimientos']),
+          filtro: FiltroMovimientos.leer(state.uri.queryParameters),
         );
       case '/comercio/saldo/retiros/:id':
         return PaginaRetiroFondos(key: ValueKey(id), cliente: cliente, id: id!);

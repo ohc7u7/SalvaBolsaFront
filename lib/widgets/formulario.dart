@@ -631,3 +631,46 @@ class Acciones extends StatelessWidget {
     children: children,
   );
 }
+
+/// Fecha que se elige en un calendario, sin escribirla. Muestra [texto]
+/// (la fecha elegida o una pista) y abre el calendario al pulsar.
+class CampoFecha extends StatelessWidget {
+  const CampoFecha({
+    super.key,
+    required this.texto,
+    required this.valor,
+    required this.primera,
+    required this.ultima,
+    required this.alCambiar,
+    this.titulo,
+  });
+  final String texto;
+  final DateTime? valor;
+  final DateTime primera, ultima;
+  final ValueChanged<DateTime> alCambiar;
+
+  /// Lo que dice el calendario arriba, por ejemplo "Desde".
+  final String? titulo;
+
+  @override
+  Widget build(BuildContext context) => Boton(
+    texto,
+    variante: Variante.claro,
+    iconoFinal: Lucide.chevronDown,
+    ancho: true,
+    alPulsar: () async {
+      var inicial = valor ?? ultima;
+      if (inicial.isAfter(ultima)) inicial = ultima;
+      if (inicial.isBefore(primera)) inicial = primera;
+      final elegida = await showDatePicker(
+        context: context,
+        initialDate: inicial,
+        firstDate: primera,
+        lastDate: ultima,
+        initialEntryMode: DatePickerEntryMode.calendarOnly,
+        helpText: titulo,
+      );
+      if (elegida != null) alCambiar(elegida);
+    },
+  );
+}
