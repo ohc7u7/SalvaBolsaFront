@@ -4,9 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/cliente.dart';
 import '../screens/comercio/bolsas/similar.dart';
+import '../screens/comercio/local/perfil_local.dart';
 import '../screens/comercio/productos/detalle.dart';
 import '../screens/comercio/productos/formulario_producto.dart';
 import '../screens/comercio/productos/lista.dart';
+import '../screens/comercio/saldo/saldo.dart';
+import '../screens/comercio/validar/validar_retiro.dart';
 import '../screens/publico/entrar.dart';
 import '../screens/publico/inicio.dart';
 import '../screens/vecino/descubrir/filtros.dart';
@@ -157,6 +160,18 @@ class _AplicacionState extends State<Aplicacion> {
           rol: sesion.rol,
           token: sesion.token,
         );
+      case '/comercio/validar':
+        return PaginaValidar(cliente: cliente);
+      case rutaSaldo:
+        return PaginaSaldo(
+          cliente: cliente,
+          avisos: avisos,
+          pagina: int.tryParse(state.uri.queryParameters['pagina'] ?? '') ?? 0,
+        );
+      case '/comercio/saldo/retiros/:id':
+        return PaginaRetiroFondos(key: ValueKey(id), cliente: cliente, id: id!);
+      case rutaLocal:
+        return PaginaLocal(cliente: cliente, avisos: avisos);
       case rutaPerfil:
         return PaginaPerfil(perfil: perfil);
       case '/vecino/perfil/datos':
