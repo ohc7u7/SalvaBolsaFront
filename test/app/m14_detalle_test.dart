@@ -5,6 +5,7 @@ import 'package:salvabolsa/services/sesion/almacen.dart';
 
 import '../apoyo/api_falsa.dart';
 import 'descubrir_test.dart' show abrir, bolsa, direccionActual, pulsar;
+import 'm11_compra_test.dart' show conCarrito;
 
 const items = '/vecinos/me/carrito/items';
 const detalle = '/vecino/descubrir/p2';
@@ -175,5 +176,45 @@ void main() {
     );
     expect(t.getSize(boton).height, greaterThanOrEqualTo(44));
     expect(t.getSize(boton).width, lessThanOrEqualTo(390));
+  });
+
+  group('pago (IU-06)', () {
+    const pago = '/vecino/carrito/k1/pago';
+    Map<String, dynamic> de(String id, List<String> lista) => {
+      ...detalleFalso(oferta(), alergenos: lista),
+      'publicacionId': id,
+    };
+
+    testWidgets('nombra los alérgenos declarados de cada bolsa', (t) async {
+      final api = conCarrito()
+        ..detalles['o0'] = de('o0', ['GLUTEN', 'LECHE_LACTOSA'])
+        ..detalles['o1'] = de('o1', ['SIN_ALERGENOS_DECLARADOS']);
+      await abrir(t, direccion: pago, rol: 'VECINO', api: api);
+      expect(
+        find.text(
+          'Alérgenos declarados. Bolsa de pan 0: gluten, leche y lactosa; '
+          'Bolsa de pan 1: sin alérgenos declarados. Si tienes alergias, '
+          'consulta al comercio antes de pagar.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('pueden contener alérgenos'), findsNothing);
+    });
+
+    testWidgets('si no se puede leer una bolsa, queda el aviso general', (
+      t,
+    ) async {
+      final api = conCarrito()..detalles['o0'] = de('o0', ['GLUTEN']);
+      await abrir(t, direccion: pago, rol: 'VECINO', api: api);
+      expect(
+        find.text(
+          'Las bolsas pueden contener alérgenos. Si tienes alergias, '
+          'consulta al comercio antes de pagar.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Alérgenos declarados'), findsNothing);
+      expect(find.textContaining('Pagar'), findsWidgets);
+    });
   });
 }

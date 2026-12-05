@@ -1,6 +1,7 @@
 // Reglas de presentación de la compra (RF-20 a RF-22).
 
 import '../../../models/pedido.dart';
+import '../../../models/plantilla.dart' show alergenos;
 import '../../../services/cliente.dart';
 
 const rutaCarrito = '/vecino/carrito';
@@ -74,3 +75,19 @@ bool urlSegura(String url) {
 
 /// "482913" → "4 8 2 9 1 3": el lector lo dice cifra por cifra.
 String deletrear(String codigo) => codigo.split('').join(' ');
+
+/// Condición de alérgenos del pago (IU-06). Con los alérgenos de cada
+/// bolsa (#26) se nombran; si no se pudieron leer, queda el aviso general.
+String textoAlergenos(List<(String, List<String>)>? porBolsa) {
+  const consulta = 'Si tienes alergias, consulta al comercio antes de pagar.';
+  if (porBolsa == null) {
+    return 'Las bolsas pueden contener alérgenos. $consulta';
+  }
+  String nombres(List<String> lista) => lista.isEmpty
+      ? 'sin información del comercio'
+      : lista.map((a) => alergenos[a] ?? a).join(', ').toLowerCase();
+  final partes = [
+    for (final (bolsa, lista) in porBolsa) '$bolsa: ${nombres(lista)}',
+  ];
+  return 'Alérgenos declarados. ${partes.join('; ')}. $consulta';
+}
