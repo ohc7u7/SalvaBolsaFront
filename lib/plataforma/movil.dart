@@ -1,7 +1,20 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import '../services/plataforma.dart';
+import '../services/sesion/memoria.dart' as sesion;
+
+/// Almacén cifrado del teléfono (Keystore en Android, Keychain en iOS).
+const almacenSeguro = FlutterSecureStorage();
+const _claveSesion = 'salvabolsa.sesion';
 
 /// Prepara la aplicación para Android e iOS antes de `runApp`: reemplaza
 /// las piezas que en la web resuelve el navegador.
 Future<void> configurarMovil() async {
   Plataforma.movil = true;
+
+  // Sesión: sobrevive a cerrar la app; las reglas de inactividad no cambian.
+  sesion.accesoGuardado = await almacenSeguro.read(key: _claveSesion);
+  sesion.alGuardar = (valor) => valor == null
+      ? almacenSeguro.delete(key: _claveSesion)
+      : almacenSeguro.write(key: _claveSesion, value: valor);
 }
