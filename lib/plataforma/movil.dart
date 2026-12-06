@@ -18,7 +18,10 @@ Future<void> configurarMovil() async {
   Plataforma.movil = true;
 
   // Sesión: sobrevive a cerrar la app; las reglas de inactividad no cambian.
-  sesion.accesoGuardado = await almacenSeguro.read(key: _claveSesion);
+  sesion.accesoGuardado = await leerSesionSinFallar(
+    () => almacenSeguro.read(key: _claveSesion),
+    () => almacenSeguro.delete(key: _claveSesion),
+  );
   sesion.alGuardar = (valor) => valor == null
       ? almacenSeguro.delete(key: _claveSesion)
       : almacenSeguro.write(key: _claveSesion, value: valor);
@@ -38,4 +41,21 @@ Future<void> configurarMovil() async {
 
   // Validar retiro: el comercio lee el QR con la cámara (RF-13).
   Plataforma.escanearQr = abrirEscaner;
+}
+
+/// Lee la sesión guardada sin impedir que la app abra: si el almacén cifrado
+/// falla (p. ej. la clave del Keystore ya no sirve tras restaurar el
+/// teléfono), se descarta lo guardado y se arranca sin sesión.
+Future<String?> leerSesionSinFallar(
+  Future<String?> Function() leer,
+  Future<void> Function() borrar,
+) async {
+  try {
+    return await leer();
+  } catch (_) {
+    try {
+      await borrar();
+    } catch (_) {}
+    return null;
+  }
 }
