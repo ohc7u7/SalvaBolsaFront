@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:clock/clock.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ import '../../../models/vecino.dart';
 import '../../../services/cliente.dart';
 import '../../../services/compra.dart';
 import '../../../services/formato.dart';
+import '../../../services/plataforma.dart';
 import '../../../widgets/formulario.dart';
 import '../../../widgets/iconos.dart';
 import '../../../widgets/piezas.dart';
@@ -19,6 +21,13 @@ import 'reglas_rescates.dart';
 
 /// Espera mínima para volver a pedir una credencial que llegó vencida.
 const reintento = Duration(seconds: 30);
+
+const avisoGuardada = 'Sin conexión: mostramos la credencial guardada.';
+
+/// Fallas de red, no respuestas del servidor: solo con ellas se usa la
+/// credencial guardada (RNF-16).
+bool sinRed(ErrorApi e) =>
+    e.codigo == 'SIN_CONEXION' || e.codigo == errorSinRespuesta.codigo;
 
 /// Credencial de retiro (RF-22, IU-07). La web la muestra solo con
 /// conexión y la pide de nuevo al vencer: el backend entrega otra.
@@ -37,7 +46,7 @@ class PaginaCredencial extends StatefulWidget {
 class _PaginaCredencialState extends State<PaginaCredencial> {
   Credencial? credencial;
   ErrorApi? error;
-  bool cargando = true;
+  bool cargando = true, guardada = false;
   Timer? renovar;
 
   @override
@@ -61,7 +70,16 @@ class _PaginaCredencialState extends State<PaginaCredencial> {
     try {
       final c = await widget.cliente.obtenerCredencial(widget.pedidoId);
       if (!mounted) return;
-      setState(() => credencial = c);
+      setState(() {
+        credencial = c;
+        guardada = false;
+      });
+      unawaited(
+        Plataforma.credenciales.guardar(
+          widget.pedidoId,
+          jsonEncode(c.toJson()),
+        ),
+      );
       final falta = c.expiraEn.difference(clock.now());
       renovar = Timer(
         // Si el reloj de este equipo va adelantado, no se pide a cada rato.
@@ -69,14 +87,34 @@ class _PaginaCredencialState extends State<PaginaCredencial> {
         cargar,
       );
     } catch (fallo) {
+      final e = comoErrorApi(fallo);
+      final copia = credencial == null && sinRed(e)
+          ? await guardadaVigente()
+          : null;
       if (!mounted) return;
       setState(() {
-        error = comoErrorApi(fallo);
+        error = e;
+        if (copia != null) {
+          credencial = copia;
+          guardada = true;
+        }
         // Un pedido resuelto o ajeno deja de mostrar la credencial (A3).
         if (error!.estado != 0 && error!.estado < 500) credencial = null;
       });
     } finally {
       if (mounted) setState(() => cargando = false);
+    }
+  }
+
+  /// La credencial guardada de este pedido, si aún no vence.
+  Future<Credencial?> guardadaVigente() async {
+    try {
+      final json = await Plataforma.credenciales.leer(widget.pedidoId);
+      if (json == null) return null;
+      final c = Credencial.fromJson(jsonDecode(json) as Map<String, dynamic>);
+      return c.expiraEn.isAfter(clock.now()) ? c : null;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -123,7 +161,7 @@ class _PaginaCredencialState extends State<PaginaCredencial> {
           reintentar: cargar,
           child: c == null
               ? const SizedBox.shrink()
-              : _Contenido(c, error: e, reintentar: cargar),
+              : _Contenido(c, error: e, guardada: guardada, reintentar: cargar),
         ),
       ],
     );
@@ -131,9 +169,17 @@ class _PaginaCredencialState extends State<PaginaCredencial> {
 }
 
 class _Contenido extends StatelessWidget {
-  const _Contenido(this.c, {required this.error, required this.reintentar});
+  const _Contenido(
+    this.c, {
+    required this.error,
+    required this.guardada,
+    required this.reintentar,
+  });
   final Credencial c;
   final ErrorApi? error;
+
+  /// Se muestra la copia guardada porque no hay conexión.
+  final bool guardada;
   final VoidCallback reintentar;
   @override
   Widget build(BuildContext context) {
@@ -173,6 +219,7 @@ class _Contenido extends StatelessWidget {
         ],
         if (error != null) ...[
           const SizedBox(height: 16),
+          if (guardada) Text(avisoGuardada, style: letra(peso: 600, alto: 1.6)),
           MensajeError('No se pudo renovar la credencial. ${error!.mensaje}'),
           Boton('Reintentar', variante: Variante.claro, alPulsar: reintentar),
         ],

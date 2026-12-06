@@ -85,6 +85,26 @@ class Credencial {
       venceAntesDelLimiteRetiro: j['venceAntesDelLimiteRetiro'] as bool,
     );
   }
+
+  /// Mismas claves del contrato que lee [Credencial.fromJson].
+  Map<String, dynamic> toJson() => {
+    'numeroPedido': numeroPedido,
+    'qrToken': qrToken,
+    'codigoRespaldo': codigoRespaldo,
+    'expiraEn': expiraEn.toIso8601String(),
+    'comercio': {
+      'nombreComercial': nombreComercial,
+      'direccion': direccion,
+      'comuna': comuna,
+    },
+    'ventana': {
+      'inicio': inicio.toIso8601String(),
+      'fin': fin.toIso8601String(),
+      'limiteRetiro': limiteRetiro.toIso8601String(),
+    },
+    'items': [for (final i in items) i.toJson()],
+    'venceAntesDelLimiteRetiro': venceAntesDelLimiteRetiro,
+  };
 }
 
 /// "Tienes 1 bolsa reservada (máximo 3 a la vez)." El máximo es por vecino

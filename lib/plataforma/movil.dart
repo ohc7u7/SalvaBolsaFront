@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/pasarela/memoria.dart' as pasarela;
 
 import '../services/plataforma.dart';
+import 'credenciales_seguras.dart';
 import '../services/sesion/memoria.dart' as sesion;
 
 /// Almacén cifrado del teléfono (Keystore en Android, Keychain en iOS).
@@ -25,4 +26,7 @@ Future<void> configurarMovil() async {
   pasarela.origen = () => 'salvabolsa://app';
   pasarela.abrirPasarela = (url) =>
       launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
+
+  // Credencial de retiro: se ve sin conexión mientras no venza (RNF-16).
+  Plataforma.credenciales = CredencialesSeguras(almacenSeguro);
 }

@@ -1,3 +1,5 @@
+import 'credenciales_guardadas.dart';
+
 /// Lo que cambia entre la web y el teléfono. La web y las pruebas usan los
 /// valores por defecto; `configurarMovil()` los reemplaza al arrancar en
 /// Android o iOS.
@@ -6,4 +8,7 @@ class Plataforma {
 
   /// Verdadero solo en la aplicación instalada en el teléfono.
   static bool movil = false;
+
+  /// Credenciales de retiro para mostrar sin conexión.
+  static AlmacenCredenciales credenciales = CredencialesEnMemoria();
 }

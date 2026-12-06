@@ -60,6 +60,15 @@ class ItemPedido {
     valorMinimoGarantizado: (j['valorMinimoGarantizado'] as num?)?.toInt() ?? 0,
     publicacionId: j['publicacionId'] as String?,
   );
+
+  Map<String, dynamic> toJson() => {
+    'itemId': itemId,
+    'nombre': nombre,
+    'categoria': categoria,
+    'precioRemate': precioRemate,
+    'valorMinimoGarantizado': valorMinimoGarantizado,
+    if (publicacionId != null) 'publicacionId': publicacionId,
+  };
 }
 
 /// Cobro en la pasarela: PENDIENTE, APROBADO, RECHAZADO o VENCIDO.

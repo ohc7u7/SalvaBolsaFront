@@ -40,6 +40,7 @@ class ApiFalsa {
   final minutosHabilitados = {15, 30, 60};
   int siguiente = 1;
   Map<String, Object>? fallo; // Si no es null, toda llamada responde esto.
+  bool sinConexion = false; // Si es true, toda llamada falla sin respuesta.
 
   http.Response _json(Object? cuerpo, [int estado = 200]) => http.Response(
     jsonEncode(cuerpo),
@@ -52,6 +53,7 @@ class ApiFalsa {
 
   late final cliente = MockClient((r) async {
     pedidos.add(r);
+    if (sinConexion) throw http.ClientException('Sin conexión', r.url);
     if (fallo != null) {
       return _error(
         fallo!['estado'] as int,
