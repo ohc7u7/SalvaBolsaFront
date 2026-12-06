@@ -202,4 +202,18 @@ void main() {
     await pulsar(t, find.text('Validar'));
     expect(fondo(), verdeOscuro);
   });
+
+  testWidgets('un enlace a una ruta que no existe abre la pestaña de inicio', (
+    t,
+  ) async {
+    await abrirMovil(t, '/vecino/cualquier/cosa', 'VECINO');
+    expect(ruta(t), '/vecino/descubrir');
+    expect(find.text('No encontramos esta página'), findsNothing);
+  });
+
+  testWidgets('sin sesión un enlace roto abre la bienvenida', (t) async {
+    await abrirMovil(t, '/no-existe');
+    expect(ruta(t), '/');
+    expect(find.text('Tengo un comercio'), findsOneWidget);
+  });
 }

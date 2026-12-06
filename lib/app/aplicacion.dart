@@ -73,6 +73,11 @@ class _AplicacionState extends State<Aplicacion> {
     refreshListenable: sesion,
     redirect: (context, state) {
       final ruta = state.matchedLocation;
+      // En el teléfono un enlace salvabolsa:// a una ruta que no existe abre
+      // la pestaña de inicio, no la página de error de la web.
+      if (Plataforma.movil && state.error != null) {
+        return inicioDe(sesion.rol);
+      }
       if (state.error != null) return null;
       // En el teléfono quien ya entró parte en su pestaña, no en la portada.
       if (Plataforma.movil && ruta == '/' && sesion.rol != null) {
