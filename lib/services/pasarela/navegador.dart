@@ -13,4 +13,7 @@ String origenWeb() => _ubicacion.origin;
 
 /// La pasarela se abre en la misma pestaña: así la sesión de la pestaña
 /// sigue al volver.
-void irAPasarela(String url) => _ubicacion.assign(url);
+Future<bool> irAPasarela(String url) async {
+  _ubicacion.assign(url);
+  return true;
+}

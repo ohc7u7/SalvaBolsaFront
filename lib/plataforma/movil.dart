@@ -25,8 +25,13 @@ Future<void> configurarMovil() async {
 
   // Pago: la pasarela se abre en el navegador y vuelve por salvabolsa://app.
   pasarela.origen = () => 'salvabolsa://app';
-  pasarela.abrirPasarela = (url) =>
-      launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
+  pasarela.abrirPasarela = (url) async {
+    try {
+      return await launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
+    } catch (_) {
+      return false; // Sin navegador que pueda abrirla.
+    }
+  };
 
   // Credencial de retiro: se ve sin conexión mientras no venza (RNF-16).
   Plataforma.credenciales = CredencialesSeguras(almacenSeguro);

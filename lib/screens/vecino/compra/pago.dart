@@ -161,7 +161,15 @@ class _PaginaPagoState extends State<PaginaPago> {
         );
       }
       // Se queda en "Abriendo la pasarela…" mientras el navegador sale.
-      irAPasarela(sesion.urlPago);
+      if (!await irAPasarela(sesion.urlPago)) {
+        // Estado 0: al reintentar se usa la misma clave y la misma sesión.
+        throw const ErrorApi(
+          0,
+          'PASARELA_NO_ABRE',
+          'No se pudo abrir la pasarela de pago. Revisa que el teléfono '
+              'tenga un navegador e inténtalo de nuevo.',
+        );
+      }
       if (Plataforma.movil) {
         vuelta ??= AppLifecycleListener(
           onResume: () {

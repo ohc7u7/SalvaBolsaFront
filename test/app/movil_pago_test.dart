@@ -35,6 +35,10 @@ void main() {
   tearDown(() {
     Plataforma.movil = false;
     origen = () => 'http://localhost';
+    abrirPasarela = (url) async {
+      salidas.add(url);
+      return true;
+    };
   });
 
   testWidgets('en el teléfono vuelve a la app con el esquema salvabolsa', (
@@ -66,6 +70,17 @@ void main() {
     await abrir(t, pagina, 'VECINO', api: conCarrito());
     await pagar(t);
     await salirYVolver(t);
+    expect(ruta(t), pagina);
+  });
+
+  testWidgets('avisa si el teléfono no puede abrir la pasarela', (t) async {
+    Plataforma.movil = true;
+    abrirPasarela = (_) async => false;
+    await abrir(t, pagina, 'VECINO', api: conCarrito());
+    await pagar(t);
+    expect(find.textContaining('No se pudo abrir la pasarela'), findsOneWidget);
+    expect(find.text('Abriendo la pasarela…'), findsNothing);
+    expect(find.text(r'Pagar $6.490'), findsOneWidget);
     expect(ruta(t), pagina);
   });
 }
