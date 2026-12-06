@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'cliente.dart';
 import 'plataforma.dart';
+import 'sesion/almacen.dart';
 
 /// Inicio y cierre de sesión (RF-03; #5 y #7).
 extension Autenticacion on Cliente {
@@ -40,6 +41,8 @@ extension Autenticacion on Cliente {
       // Sin conexión o sesión ya vencida: se cierra igual en la pestaña.
     } finally {
       if (sesion.token != null) sesion.cerrar();
+      // Que el acceso ya no esté en el teléfono al terminar de salir.
+      await _sinFallar(accesoAlDia);
       // En un teléfono compartido no quedan credenciales de esta persona.
       await _sinFallar(Plataforma.credenciales.borrarTodo);
     }

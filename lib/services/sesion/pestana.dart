@@ -18,3 +18,6 @@ void guardarAcceso(String? token) {
     _almacen.setItem(_clave, token.toJS);
   }
 }
+
+/// En la pestaña se guarda al instante.
+Future<void> accesoAlDia() async {}
