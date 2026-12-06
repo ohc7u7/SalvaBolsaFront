@@ -48,6 +48,16 @@ class CredencialesSeguras implements AlmacenCredenciales {
       _enFila(() => _almacen.read(key: _clave(pedidoId)));
 
   @override
+  Future<Map<String, String>> todas() => _enFila(() async {
+    final todas = <String, String>{};
+    for (final id in await _ids()) {
+      final json = await _almacen.read(key: _clave(id));
+      if (json != null) todas[id] = json;
+    }
+    return todas;
+  });
+
+  @override
   Future<void> borrarTodo() => _enFila(_borrar);
 
   @override

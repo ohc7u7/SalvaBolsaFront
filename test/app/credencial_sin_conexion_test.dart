@@ -12,7 +12,7 @@ import 'package:salvabolsa/services/sesion/sesion.dart';
 
 import '../apoyo/api_falsa.dart';
 import '../sesion_cliente_test.dart' show tokenPrueba;
-import 'm4_pantallas_test.dart' show abrir, ir;
+import 'm4_pantallas_test.dart' show abrir, ir, pulsar;
 
 const credencial = '/vecino/rescates/k1/credencial';
 const aviso = 'Sin conexión: mostramos la credencial guardada.';
@@ -94,5 +94,45 @@ void main() {
     await cliente.cerrarSesion();
     expect(await Plataforma.credenciales.leer('k1'), isNull);
     sesion.dispose();
+  });
+
+  testWidgets('sin conexión Mis rescates ofrece las credenciales guardadas', (
+    t,
+  ) async {
+    final api = await abrir(t, credencial, 'VECINO', api: conCredencial());
+    api.sinConexion = true;
+    ir(t, '/vecino/rescates');
+    await t.pumpAndSettle();
+    await pulsar(t, find.text('Ver credencial del pedido P-20260924-k1'));
+    expect(find.text('482913'), findsOneWidget);
+    expect(find.text(aviso), findsOneWidget);
+  });
+
+  testWidgets('Mis rescates no ofrece las guardadas vencidas', (t) async {
+    final api = await abrir(
+      t,
+      credencial,
+      'VECINO',
+      api: conCredencial(vigencia: const Duration(minutes: -1)),
+    );
+    api.sinConexion = true;
+    ir(t, '/vecino/rescates');
+    await t.pumpAndSettle();
+    expect(find.textContaining('Ver credencial del pedido'), findsNothing);
+  });
+
+  testWidgets('sin conexión la credencial se oculta al vencer', (t) async {
+    final api = await abrir(
+      t,
+      credencial,
+      'VECINO',
+      api: conCredencial(vigencia: const Duration(seconds: 30)),
+    );
+    api.sinConexion = true;
+    await reabrir(t);
+    expect(find.text('482913'), findsOneWidget);
+    await t.pump(const Duration(seconds: 32));
+    await t.pumpAndSettle();
+    expect(find.text('482913'), findsNothing);
   });
 }

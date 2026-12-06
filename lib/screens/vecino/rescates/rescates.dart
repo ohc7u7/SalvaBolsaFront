@@ -8,9 +8,12 @@ import '../../../models/pedido.dart';
 import '../../../services/cliente.dart';
 import '../../../services/pedidos.dart';
 import '../../../widgets/formulario.dart';
+import '../../comercio/piezas_dinero.dart' show TarjetaSeccion;
 import '../../../widgets/iconos.dart';
 import '../../../widgets/paginacion.dart';
 import '../../../widgets/piezas.dart';
+import '../../../models/compra.dart';
+import 'credencial.dart';
 import 'reglas_rescates.dart';
 import 'tarjeta_pedido.dart';
 
@@ -35,6 +38,9 @@ class _PaginaRescatesState extends State<PaginaRescates>
     with WidgetsBindingObserver {
   PaginaPedidos? datos;
   ErrorApi? error;
+
+  /// Credenciales guardadas que se ofrecen cuando no hay conexión.
+  Map<String, Credencial> guardadas = const {};
   bool cargando = true;
   int turno = 0;
   Timer? reloj;
@@ -95,8 +101,13 @@ class _PaginaRescatesState extends State<PaginaRescates>
         });
       }
     } catch (fallo) {
+      final e = comoErrorApi(fallo);
+      final copias = sinRed(e) ? await credencialesVigentes() : null;
       if (mounted && mio == turno && !enSilencio) {
-        setState(() => error = comoErrorApi(fallo));
+        setState(() {
+          error = e;
+          guardadas = copias ?? const {};
+        });
       }
     } finally {
       if (mounted && mio == turno) {
@@ -145,6 +156,10 @@ class _PaginaRescatesState extends State<PaginaRescates>
           ),
         ),
         const SizedBox(height: 28),
+        if (error != null && guardadas.isNotEmpty) ...[
+          _Guardadas(guardadas),
+          const SizedBox(height: 28),
+        ],
         EstadoCarga(
           cargando: cargando,
           error: error,
@@ -287,5 +302,30 @@ class _FiltroEstado extends StatelessWidget {
         ),
       ],
     ),
+  );
+}
+
+/// Sin conexión: las credenciales guardadas que aún sirven (RNF-16).
+class _Guardadas extends StatelessWidget {
+  const _Guardadas(this.guardadas);
+  final Map<String, Credencial> guardadas;
+  @override
+  Widget build(BuildContext context) => TarjetaSeccion(
+    titulo: 'Credenciales guardadas',
+    children: [
+      Text(
+        'Sin conexión puedes mostrar en el local estas credenciales.',
+        style: letra(color: textoSuave, alto: 1.6),
+      ),
+      for (final MapEntry(key: id, value: c) in guardadas.entries) ...[
+        const SizedBox(height: 16),
+        Boton(
+          'Ver credencial del pedido ${c.numeroPedido}',
+          variante: Variante.claro,
+          icono: Lucide.ticket,
+          alPulsar: () => context.go('/vecino/rescates/$id/credencial'),
+        ),
+      ],
+    ],
   );
 }

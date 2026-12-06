@@ -29,6 +29,29 @@ const avisoGuardada = 'Sin conexión: mostramos la credencial guardada.';
 bool sinRed(ErrorApi e) =>
     e.codigo == 'SIN_CONEXION' || e.codigo == errorSinRespuesta.codigo;
 
+Credencial? _vigente(String? json) {
+  if (json == null) return null;
+  try {
+    final c = Credencial.fromJson(jsonDecode(json) as Map<String, dynamic>);
+    return c.expiraEn.isAfter(clock.now()) ? c : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Credenciales guardadas que aún no vencen: pedido → credencial.
+Future<Map<String, Credencial>> credencialesVigentes() async {
+  try {
+    return {
+      for (final MapEntry(:key, :value)
+          in (await Plataforma.credenciales.todas()).entries)
+        key: ?_vigente(value),
+    };
+  } catch (_) {
+    return {};
+  }
+}
+
 /// Credencial de retiro (RF-22, IU-07). La web la muestra solo con
 /// conexión y la pide de nuevo al vencer: el backend entrega otra.
 class PaginaCredencial extends StatefulWidget {
@@ -97,6 +120,11 @@ class _PaginaCredencialState extends State<PaginaCredencial> {
         if (copia != null) {
           credencial = copia;
           guardada = true;
+          // Al vencer se vuelve a pedir; sin conexión deja de mostrarse.
+          renovar = Timer(
+            copia.expiraEn.difference(clock.now()) + const Duration(seconds: 1),
+            cargar,
+          );
         }
         // Un pedido resuelto o ajeno deja de mostrar la credencial (A3).
         if (error!.estado != 0 && error!.estado < 500) credencial = null;
@@ -109,10 +137,7 @@ class _PaginaCredencialState extends State<PaginaCredencial> {
   /// La credencial guardada de este pedido, si aún no vence.
   Future<Credencial?> guardadaVigente() async {
     try {
-      final json = await Plataforma.credenciales.leer(widget.pedidoId);
-      if (json == null) return null;
-      final c = Credencial.fromJson(jsonDecode(json) as Map<String, dynamic>);
-      return c.expiraEn.isAfter(clock.now()) ? c : null;
+      return _vigente(await Plataforma.credenciales.leer(widget.pedidoId));
     } catch (_) {
       return null;
     }
@@ -120,7 +145,11 @@ class _PaginaCredencialState extends State<PaginaCredencial> {
 
   @override
   Widget build(BuildContext context) {
-    final e = error, c = credencial;
+    final e = error;
+    // Sin conexión, una credencial vencida ya no se muestra (RNF-16).
+    final c = e != null && (credencial?.expiraEn.isBefore(clock.now()) ?? false)
+        ? null
+        : credencial;
     if (e != null && c == null && e.estado != 0 && e.estado < 500) {
       final (titulo, detalle) = switch (e.codigo) {
         'PEDIDO_RESUELTO' => (

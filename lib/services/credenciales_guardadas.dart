@@ -4,6 +4,9 @@ abstract class AlmacenCredenciales {
   Future<void> guardar(String pedidoId, String json);
   Future<String?> leer(String pedidoId);
 
+  /// Todas las guardadas: pedido → credencial en JSON.
+  Future<Map<String, String>> todas();
+
   /// Al cerrar sesión: no quedan credenciales de otra persona.
   Future<void> borrarTodo();
 
@@ -21,6 +24,9 @@ class CredencialesEnMemoria implements AlmacenCredenciales {
 
   @override
   Future<String?> leer(String pedidoId) async => _guardadas[pedidoId];
+
+  @override
+  Future<Map<String, String>> todas() async => {..._guardadas};
 
   @override
   Future<void> borrarTodo() async => _guardadas.clear();
