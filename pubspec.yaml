@@ -19,6 +19,7 @@ dependencies:
   http: ^1.6.0
   material_ui: ^1.1.0
   qr: ^4.0.1
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

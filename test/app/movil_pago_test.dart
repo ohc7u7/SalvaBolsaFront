@@ -1,0 +1,71 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:salvabolsa/services/pasarela/memoria.dart';
+import 'package:salvabolsa/services/plataforma.dart';
+import 'package:salvabolsa/services/sesion/almacen.dart';
+
+import 'm11_compra_test.dart' show conCarrito, marcarTodas, ruta;
+import 'm4_pantallas_test.dart' show abrir, pulsar;
+
+const pagina = '/vecino/carrito/k1/pago';
+
+Future<void> pagar(WidgetTester t) async {
+  await marcarTodas(t);
+  await pulsar(t, find.text(r'Pagar $6.490'));
+}
+
+Future<void> salirYVolver(WidgetTester t) async {
+  t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+  t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+  t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+  await t.pump();
+  t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+  t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+  t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  await t.pumpAndSettle();
+}
+
+void main() {
+  setUp(() {
+    guardarAcceso(null);
+    salidas.clear();
+  });
+  tearDown(() {
+    Plataforma.movil = false;
+    origen = () => 'http://localhost';
+  });
+
+  testWidgets('en el teléfono vuelve a la app con el esquema salvabolsa', (
+    t,
+  ) async {
+    Plataforma.movil = true;
+    origen = () => 'salvabolsa://app';
+    final api = await abrir(t, pagina, 'VECINO', api: conCarrito());
+    await pagar(t);
+    final cuerpo = jsonDecode(
+      api.pedidos.lastWhere((r) => r.url.path.endsWith('/k1/pago')).body,
+    );
+    expect(
+      cuerpo['urlRetorno'],
+      'salvabolsa://app/vecino/carrito/k1/resultado',
+    );
+    expect(salidas, ['https://pasarela.example/checkout/ps_k1']);
+  });
+
+  testWidgets('al volver de la pasarela muestra el resultado', (t) async {
+    Plataforma.movil = true;
+    await abrir(t, pagina, 'VECINO', api: conCarrito());
+    await pagar(t);
+    await salirYVolver(t);
+    expect(ruta(t), '/vecino/carrito/k1/resultado');
+  });
+
+  testWidgets('en la web no navega al volver al primer plano', (t) async {
+    await abrir(t, pagina, 'VECINO', api: conCarrito());
+    await pagar(t);
+    await salirYVolver(t);
+    expect(ruta(t), pagina);
+  });
+}

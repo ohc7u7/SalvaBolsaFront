@@ -10,6 +10,7 @@ import '../../../services/compra.dart';
 import '../../../services/descubrir.dart';
 import '../../../services/formato.dart';
 import '../../../services/pasarela/pasarela.dart';
+import '../../../services/plataforma.dart';
 import '../../../widgets/formulario.dart';
 import '../../../widgets/iconos.dart';
 import '../../../widgets/piezas.dart';
@@ -56,6 +57,10 @@ class _PaginaPagoState extends State<PaginaPago> {
   String? clave;
   final focoMarcas = FocusNode(debugLabel: 'Condiciones');
 
+  /// En el teléfono la pasarela se abre fuera de la app: al volver a primer
+  /// plano se muestra el resultado del pedido, que consulta su estado.
+  AppLifecycleListener? vuelta;
+
   Set<String> get marcadas => widget.marcas.de(widget.pedidoId);
 
   Pedido? get pedido {
@@ -73,6 +78,7 @@ class _PaginaPagoState extends State<PaginaPago> {
 
   @override
   void dispose() {
+    vuelta?.dispose();
     focoMarcas.dispose();
     super.dispose();
   }
@@ -156,6 +162,13 @@ class _PaginaPagoState extends State<PaginaPago> {
       }
       // Se queda en "Abriendo la pasarela…" mientras el navegador sale.
       irAPasarela(sesion.urlPago);
+      if (Plataforma.movil) {
+        vuelta ??= AppLifecycleListener(
+          onResume: () {
+            if (mounted) context.go(rutaResultado(p.pedidoId));
+          },
+        );
+      }
     } catch (fallo) {
       final e = comoErrorApi(fallo);
       if (!mounted) return;

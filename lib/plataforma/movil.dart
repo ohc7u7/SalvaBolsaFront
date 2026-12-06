@@ -1,4 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../services/pasarela/memoria.dart' as pasarela;
 
 import '../services/plataforma.dart';
 import '../services/sesion/memoria.dart' as sesion;
@@ -17,4 +20,9 @@ Future<void> configurarMovil() async {
   sesion.alGuardar = (valor) => valor == null
       ? almacenSeguro.delete(key: _claveSesion)
       : almacenSeguro.write(key: _claveSesion, value: valor);
+
+  // Pago: la pasarela se abre en el navegador y vuelve por salvabolsa://app.
+  pasarela.origen = () => 'salvabolsa://app';
+  pasarela.abrirPasarela = (url) =>
+      launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
 }
