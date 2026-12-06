@@ -83,4 +83,18 @@ void main() {
     expect(find.text(r'Pagar $6.490'), findsOneWidget);
     expect(ruta(t), pagina);
   });
+
+  testWidgets('bajar la cortina de notificaciones no lleva al resultado', (
+    t,
+  ) async {
+    Plataforma.movil = true;
+    await abrir(t, pagina, 'VECINO', api: conCarrito());
+    await pagar(t);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(ruta(t), pagina);
+    await salirYVolver(t);
+    expect(ruta(t), '/vecino/carrito/k1/resultado');
+  });
 }

@@ -171,9 +171,13 @@ class _PaginaPagoState extends State<PaginaPago> {
         );
       }
       if (Plataforma.movil) {
+        // Solo cuenta como vuelta de la pasarela si la app llegó a
+        // ocultarse: la cortina de notificaciones también la reanuda.
+        var salio = false;
         vuelta ??= AppLifecycleListener(
+          onHide: () => salio = true,
           onResume: () {
-            if (mounted) context.go(rutaResultado(p.pedidoId));
+            if (salio && mounted) context.go(rutaResultado(p.pedidoId));
           },
         );
       }
