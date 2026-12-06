@@ -67,14 +67,46 @@ String despuesDeEntrar(String? volver, String rol) {
       !uri.hasAuthority &&
       !uri.path.contains('\\') &&
       rolNecesario(uri.path) == rol) {
-    final valido = paginas.keys.any((ruta) {
-      final patron = ruta
-          .split('/')
-          .map((s) => s.startsWith(':') ? '[^/]+' : RegExp.escape(s))
-          .join('/');
-      return RegExp('^$patron\$').hasMatch(uri.path);
-    });
+    final valido = esPagina(uri.path);
     if (valido) return uri.toString();
   }
   return inicioDe(rol);
+}
+
+/// Si [ruta] corresponde a una página de la app (los `:id` aceptan cualquier
+/// segmento).
+bool esPagina(String ruta) => paginas.keys.any((pagina) {
+  final patron = pagina
+      .split('/')
+      .map((s) => s.startsWith(':') ? '[^/]+' : RegExp.escape(s))
+      .join('/');
+  return RegExp('^$patron\$').hasMatch(ruta);
+});
+
+/// Pestañas de la barra inferior del teléfono y el inicio: desde ellas, el
+/// botón Atrás de Android sale de la app.
+const raices = {
+  '/',
+  descubrir,
+  '/vecino/rescates',
+  '/vecino/perfil',
+  resumen,
+  '/comercio/bolsas',
+  '/comercio/validar',
+  '/comercio/saldo',
+};
+
+/// Página a la que lleva el botón Atrás en el teléfono: la más cercana hacia
+/// arriba en la dirección, o null en una pestaña raíz.
+String? rutaPadre(String ruta) {
+  if (raices.contains(ruta)) return null;
+  final partes = ruta.split('/')..removeWhere((p) => p.isEmpty);
+  while (partes.isNotEmpty) {
+    partes.removeLast();
+    final candidata = '/${partes.join('/')}';
+    if (candidata == '/vecino') return descubrir;
+    if (candidata == '/comercio') return resumen;
+    if (candidata == '/' || esPagina(candidata)) return candidata;
+  }
+  return '/';
 }
