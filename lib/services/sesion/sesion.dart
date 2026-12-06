@@ -27,6 +27,9 @@ class Sesion extends ChangeNotifier {
   static const margen = Duration(seconds: 60);
 
   String? token, rol, renovacion;
+
+  /// Usuario dueño del acceso (claim `sub`).
+  String? usuario;
   bool vencida = false;
   DateTime? _vence;
   Duration _duracion = Duration.zero;
@@ -53,7 +56,7 @@ class Sesion extends ChangeNotifier {
   void cerrar({bool vencio = false}) {
     _alarma?.cancel();
     _alarma = null;
-    token = rol = renovacion = null;
+    token = rol = renovacion = usuario = null;
     _vence = null;
     vencida = vencio;
     guardarAcceso(null);
@@ -95,6 +98,7 @@ class Sesion extends ChangeNotifier {
       if (!vence.isAfter(ahora)) throw const FormatException();
       token = acceso;
       rol = tipo;
+      usuario = datos['sub'] is String ? datos['sub'] as String : null;
       renovacion = codigo;
       vencida = false;
       _vence = vence;

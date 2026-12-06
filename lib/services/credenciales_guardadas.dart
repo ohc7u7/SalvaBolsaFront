@@ -6,10 +6,14 @@ abstract class AlmacenCredenciales {
 
   /// Al cerrar sesión: no quedan credenciales de otra persona.
   Future<void> borrarTodo();
+
+  /// Al entrar: si las guardadas son de otro usuario, se borran.
+  Future<void> paraUsuario(String? usuarioId);
 }
 
 class CredencialesEnMemoria implements AlmacenCredenciales {
   final _guardadas = <String, String>{};
+  String? _dueno;
 
   @override
   Future<void> guardar(String pedidoId, String json) async =>
@@ -20,4 +24,10 @@ class CredencialesEnMemoria implements AlmacenCredenciales {
 
   @override
   Future<void> borrarTodo() async => _guardadas.clear();
+
+  @override
+  Future<void> paraUsuario(String? usuarioId) async {
+    if (_dueno != usuarioId) _guardadas.clear();
+    _dueno = usuarioId;
+  }
 }
