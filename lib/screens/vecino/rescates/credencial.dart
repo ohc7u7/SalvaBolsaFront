@@ -52,8 +52,10 @@ Future<Map<String, Credencial>> credencialesVigentes() async {
   }
 }
 
-/// Credencial de retiro (RF-22, IU-07). La web la muestra solo con
-/// conexión y la pide de nuevo al vencer: el backend entrega otra.
+/// Credencial de retiro (RF-22, IU-07). Se pide de nuevo al vencer: el
+/// backend entrega otra. Cada credencial cargada se guarda para verla sin
+/// conexión mientras no venza (RNF-16): cifrada en el teléfono y, en la web,
+/// solo en memoria mientras la pestaña siga abierta.
 class PaginaCredencial extends StatefulWidget {
   const PaginaCredencial({
     super.key,
