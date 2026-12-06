@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:salvabolsa/app/aplicacion.dart';
+import 'package:salvabolsa/services/credenciales_guardadas.dart';
 import 'package:salvabolsa/services/plataforma.dart';
 import 'package:salvabolsa/services/sesion/almacen.dart';
 
@@ -26,6 +29,17 @@ Future<ApiFalsa> abrirMovil(
   await t.pumpWidget(Aplicacion(inicial: inicial, transporte: api.cliente));
   await t.pumpAndSettle();
   return api;
+}
+
+/// Como el almacén cifrado del teléfono: el borrado termina después de que
+/// se dibujan otros cuadros.
+class _AlmacenLento extends CredencialesEnMemoria {
+  final listo = Completer<void>();
+  @override
+  Future<void> borrarTodo() async {
+    await listo.future;
+    await super.borrarTodo();
+  }
 }
 
 Future<void> atras(WidgetTester t) async {
@@ -56,32 +70,28 @@ void main() {
     expect(find.text('Salir'), findsNothing);
   });
 
-  testWidgets('reclama el Atrás predictivo solo fuera de las pestañas raíz', (
-    t,
-  ) async {
-    final avisos = <bool>[];
-    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (llamada) async {
-        if (llamada.method == 'SystemNavigator.setFrameworkHandlesBack') {
-          avisos.add(llamada.arguments as bool);
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
-    // Flutter solo avisa a Android con la app activa.
-    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await abrirMovil(t, '/vecino/perfil/datos', 'VECINO');
-    expect(avisos.last, isTrue);
-    await atras(t);
-    expect(ruta(t), '/vecino/perfil');
-    expect(avisos.last, isFalse);
+  testWidgets('el vecino sale desde Perfil', (t) async {
+    await abrirMovil(t, '/vecino/perfil', 'VECINO');
+    await pulsar(t, find.text('Salir'));
+    expect(ruta(t), '/');
+    expect(find.text('Tengo un comercio'), findsOneWidget);
+  });
+
+  testWidgets('el comercio sale desde Más a la bienvenida', (t) async {
+    final antes = Plataforma.credenciales;
+    final lento = _AlmacenLento();
+    Plataforma.credenciales = lento;
+    addTearDown(() => Plataforma.credenciales = antes);
+    await abrirMovil(t, '/comercio/validar', 'COMERCIANTE');
+    await pulsar(t, find.text('Más'));
+    await t.tap(find.text('Salir'));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    lento.listo.complete();
+    await t.pumpAndSettle();
+    expect(ruta(t), '/');
+    expect(find.text('Tengo un comercio'), findsOneWidget);
   });
 
   testWidgets('el comercio navega con la barra inferior', (t) async {
@@ -94,10 +104,12 @@ void main() {
     expect(ruta(t), '/comercio/validar');
   });
 
-  testWidgets('Más ofrece Productos, Perfil del local y Ayuda', (t) async {
+  testWidgets('Más ofrece Productos, Perfil del local, Ayuda y Salir', (
+    t,
+  ) async {
     await abrirMovil(t, '/comercio/validar', 'COMERCIANTE');
     await pulsar(t, find.text('Más'));
-    for (final opcion in ['Productos', 'Perfil del local', 'Ayuda']) {
+    for (final opcion in ['Productos', 'Perfil del local', 'Ayuda', 'Salir']) {
       expect(find.text(opcion), findsOneWidget, reason: opcion);
     }
     await pulsar(t, find.text('Productos'));
@@ -127,5 +139,33 @@ void main() {
   testWidgets('con sesión el inicio lleva a la pestaña del rol', (t) async {
     await abrirMovil(t, '/', 'VECINO');
     expect(ruta(t), '/vecino/descubrir');
+  });
+
+  testWidgets('reclama el Atrás predictivo solo fuera de las pestañas raíz', (
+    t,
+  ) async {
+    final avisos = <bool>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (llamada) async {
+        if (llamada.method == 'SystemNavigator.setFrameworkHandlesBack') {
+          avisos.add(llamada.arguments as bool);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    // Flutter solo avisa a Android con la app activa.
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await abrirMovil(t, '/vecino/perfil/datos', 'VECINO');
+    expect(avisos.last, isTrue);
+    await atras(t);
+    expect(ruta(t), '/vecino/perfil');
+    expect(avisos.last, isFalse);
   });
 }

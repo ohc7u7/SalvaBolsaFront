@@ -46,7 +46,14 @@ extension _Movil on _MarcoState {
                     texto: titulo,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [?zona, cuerpo],
+                      children: [
+                        ?zona,
+                        cuerpo,
+                        if (ruta == '/vecino/perfil') ...[
+                          const SizedBox(height: 32),
+                          _salir(),
+                        ],
+                      ],
                     ),
                   ),
                 ),
@@ -151,6 +158,22 @@ extension _Movil on _MarcoState {
       ],
     ),
   );
+
+  Widget _salir() => Boton(
+    'Salir',
+    variante: Variante.claro,
+    icono: Lucide.logOut,
+    ancho: true,
+    alPulsar: _cerrarSesion,
+  );
+
+  // Al cerrar la sesión el router saca esta página (pide entrar), así que se
+  // navega con el router tomado antes, no con el contexto de la página.
+  Future<void> _cerrarSesion() async {
+    final router = GoRouter.of(context);
+    await widget.cliente.cerrarSesion();
+    router.go('/');
+  }
 
   /// Barra del comercio: Validar al centro y destacado, porque es lo que se
   /// usa en el mostrador con el vecino esperando.
@@ -276,6 +299,11 @@ extension _Movil on _MarcoState {
                 Navigator.pop(hoja);
                 context.go(o.$2);
               }, activa: activo(o.$2)),
+            const Divider(color: borde, height: 17),
+            _filaMas('Salir', Lucide.logOut, () {
+              Navigator.pop(hoja);
+              _cerrarSesion();
+            }),
           ],
         ),
       ),
