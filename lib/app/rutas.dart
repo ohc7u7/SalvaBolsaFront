@@ -73,15 +73,18 @@ String despuesDeEntrar(String? volver, String rol) {
   return inicioDe(rol);
 }
 
-/// Si [ruta] corresponde a una página de la app (los `:id` aceptan cualquier
-/// segmento).
-bool esPagina(String ruta) => paginas.keys.any((pagina) {
-  final patron = pagina
+/// Si [ruta] corresponde al [patron] de una página (los `:id` aceptan
+/// cualquier segmento).
+bool coincide(String patron, String ruta) {
+  final regla = patron
       .split('/')
       .map((s) => s.startsWith(':') ? '[^/]+' : RegExp.escape(s))
       .join('/');
-  return RegExp('^$patron\$').hasMatch(ruta);
-});
+  return RegExp('^$regla\$').hasMatch(ruta);
+}
+
+/// Si [ruta] corresponde a una página de la app.
+bool esPagina(String ruta) => paginas.keys.any((p) => coincide(p, ruta));
 
 /// Pestañas de la barra inferior del teléfono y el inicio: desde ellas, el
 /// botón Atrás de Android sale de la app.

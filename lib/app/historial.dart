@@ -1,5 +1,17 @@
 import 'rutas.dart';
 
+/// Pasos que no son destino de Atrás una vez que se avanza desde ellos: el
+/// pago ya iniciado y los formularios ya enviados.
+const _sinVuelta = {
+  '/vecino/carrito/:id/pago',
+  '/vecino/perfil/datos',
+  '/vecino/perfil/preferencias',
+  '/comercio/bolsas/nueva',
+  '/comercio/bolsas/:id/similar',
+  '/comercio/productos/nuevo',
+  '/comercio/productos/:id/editar',
+};
+
 /// Pantallas que visitó la persona en el teléfono, para que Atrás vuelva a
 /// la anterior. go_router reemplaza la página en cada cambio, así que la
 /// pila del Navigator no sirve para esto.
@@ -24,7 +36,15 @@ class HistorialMovil {
         ..add(ubicacion);
       return;
     }
+    if (_pantallas.isNotEmpty && _deUnaVez(_pantallas.last)) {
+      _pantallas.removeLast();
+    }
     _pantallas.add(ubicacion);
+  }
+
+  bool _deUnaVez(String ubicacion) {
+    final ruta = Uri.parse(ubicacion).path;
+    return _sinVuelta.any((p) => coincide(p, ruta));
   }
 
   /// La pantalla visitada antes de la actual, o null si se llegó directo.
