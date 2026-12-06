@@ -6,6 +6,7 @@ import '../../../models/retiro.dart';
 import '../../../services/cliente.dart';
 import '../../../services/formato.dart';
 import '../../../services/idempotencia.dart';
+import '../../../services/plataforma.dart';
 import '../../../services/retiros.dart';
 import '../../../widgets/formulario.dart';
 import '../../../widgets/iconos.dart';
@@ -42,11 +43,28 @@ class _PaginaValidarState extends State<PaginaValidar> {
       errorCodigo = error;
     });
     if (error != null) return enfocarError(focoCodigo);
+    await _verificarCon(
+      () => widget.cliente.verificarCodigoRespaldo(codigo.text.trim()),
+    );
+  }
+
+  /// Lee el QR con la cámara (solo en el teléfono). Si la persona cancela
+  /// no se envía nada y el código de respaldo sigue disponible.
+  Future<void> escanear() async {
+    final leer = Plataforma.escanearQr;
+    if (verificando || leer == null) return;
+    final token = await leer(context);
+    if (!mounted || token == null || token.isEmpty) return;
+    setState(() => intento = true);
+    await _verificarCon(() => widget.cliente.verificarQr(token));
+  }
+
+  Future<void> _verificarCon(
+    Future<VerificacionRetiro> Function() pedirVerificacion,
+  ) async {
     setState(() => verificando = true);
     try {
-      final datos = await widget.cliente.verificarCodigoRespaldo(
-        codigo.text.trim(),
-      );
+      final datos = await pedirVerificacion();
       if (!mounted) return;
       setState(() {
         verificacion = datos;
@@ -145,6 +163,14 @@ class _PaginaValidarState extends State<PaginaValidar> {
   Widget _formulario() => TarjetaSeccion(
     titulo: 'Código de respaldo',
     children: [
+      if (Plataforma.escanearQr != null) ...[
+        Boton(
+          'Escanear QR',
+          icono: Lucide.qrCode,
+          alPulsar: verificando ? null : escanear,
+        ),
+        const SizedBox(height: 24),
+      ],
       Campo(
         nombre: 'Código de 6 dígitos',
         ayuda: 'Se necesita conexión para validar.',

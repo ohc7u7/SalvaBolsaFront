@@ -12,12 +12,15 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  flutter_secure_storage: ^11.2.0
   flutter_web_plugins:
     sdk: flutter
   go_router: ^18.1.5
   http: ^1.6.0
   material_ui: ^1.1.0
+  mobile_scanner: ^7.5.0
   qr: ^4.0.1
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

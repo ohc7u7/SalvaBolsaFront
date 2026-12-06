@@ -158,20 +158,34 @@ class Titulo extends StatelessWidget {
   final double tamano, alto;
   final TextAlign? alineacion;
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    header: true,
-    headingLevel: nivel,
-    child: Text(
-      texto,
-      textAlign: alineacion,
-      style: letra(
-        titulo: true,
-        tamano: tamano,
-        peso: 700,
-        alto: alto,
-        color: color,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      // En el teléfono la barra superior ya muestra el título de la página.
+      nivel == 1 && TituloPantalla.de(context) == texto
+      ? const SizedBox.shrink()
+      : Semantics(
+          container: true,
+          header: true,
+          headingLevel: nivel,
+          child: Text(
+            texto,
+            textAlign: alineacion,
+            style: letra(
+              titulo: true,
+              tamano: tamano,
+              peso: 700,
+              alto: alto,
+              color: color,
+            ),
+          ),
+        );
+}
+
+/// Título que ya muestra la barra superior del teléfono.
+class TituloPantalla extends InheritedWidget {
+  const TituloPantalla({super.key, required this.texto, required super.child});
+  final String texto;
+  static String? de(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<TituloPantalla>()?.texto;
+  @override
+  bool updateShouldNotify(TituloPantalla anterior) => anterior.texto != texto;
 }

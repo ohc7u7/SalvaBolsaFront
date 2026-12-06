@@ -73,7 +73,12 @@ class ApiDinero {
     final clave = r.headers['X-Idempotency-Key'];
 
     if (ruta == '/comercios/me/validaciones-retiro') {
-      final codigo = (cuerpo as Map)['codigoRespaldo'] as String;
+      if ((cuerpo as Map)['metodo'] == 'QR') {
+        return cuerpo['qrToken'] == 'tok-qr-123'
+            ? _json(verificacionFalsa('val-1'))
+            : _error(404, 'CREDENCIAL_NO_ENCONTRADA', 'Credencial inválida.');
+      }
+      final codigo = cuerpo['codigoRespaldo'] as String;
       switch (codigo) {
         case '111111':
           return _json(verificacionFalsa('val-1'));
