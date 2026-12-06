@@ -8,6 +8,10 @@ const _barraComercio = <Opcion>[
   ('Validar', '/comercio/validar', Lucide.qrCode),
   ('Saldo', '/comercio/saldo', Lucide.wallet),
 ];
+final _naranjaSuave = Color.alphaBlend(
+  naranja.withValues(alpha: .35),
+  Colors.white,
+);
 const _masComercio = <Opcion>[
   ('Productos', '/comercio/productos', Lucide.package),
   ('Perfil del local', '/comercio/local', Lucide.store),
@@ -201,10 +205,13 @@ extension _Movil on _MarcoState {
               children: [
                 if (destacada)
                   Container(
+                    key: const Key('pastilla-validar'),
                     width: 52,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: esActivo ? verdeOscuro : naranja,
+                      // Naranja suave sin seleccionar: destaca sin parecer
+                      // la pestaña activa.
+                      color: esActivo ? verdeOscuro : _naranjaSuave,
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Icon(
@@ -225,8 +232,8 @@ extension _Movil on _MarcoState {
                   overflow: TextOverflow.ellipsis,
                   style: letra(
                     tamano: 13,
-                    peso: esActivo || destacada ? 650 : 450,
-                    color: destacada ? verdeOscuro : color,
+                    peso: esActivo ? 650 : 450,
+                    color: color,
                   ),
                 ),
               ],

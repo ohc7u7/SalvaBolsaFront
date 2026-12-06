@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:salvabolsa/app/aplicacion.dart';
+import 'package:salvabolsa/app/tema.dart';
 import 'package:salvabolsa/app/historial.dart';
 import 'package:salvabolsa/services/credenciales_guardadas.dart';
 import 'package:salvabolsa/services/plataforma.dart';
@@ -184,5 +185,21 @@ void main() {
     expect(ruta(t), '/entrar');
     await pulsar(t, find.byTooltip('Atrás'));
     expect(ruta(t), '/');
+  });
+
+  testWidgets('Validar no parece seleccionada en otra pestaña', (t) async {
+    Color fondo() =>
+        ((t
+                    .widget<Container>(
+                      find.byKey(const Key('pastilla-validar')),
+                    )
+                    .decoration
+                as BoxDecoration)
+            .color!);
+    await abrirMovil(t, '/comercio/bolsas', 'COMERCIANTE');
+    expect(fondo(), isNot(naranja));
+    expect(fondo(), isNot(verdeOscuro));
+    await pulsar(t, find.text('Validar'));
+    expect(fondo(), verdeOscuro);
   });
 }
