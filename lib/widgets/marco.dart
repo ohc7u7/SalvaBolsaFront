@@ -8,9 +8,12 @@ import '../services/autenticacion.dart';
 import '../services/cliente.dart';
 import '../services/formato.dart';
 import '../services/perfil_vecino.dart';
+import '../services/plataforma.dart';
 import 'formulario.dart';
 import 'iconos.dart';
 import 'piezas.dart';
+
+part 'marco_movil.dart';
 
 typedef Opcion = (String, String, IconData);
 
@@ -126,6 +129,13 @@ class _MarcoState extends State<Marco> {
               ),
       ),
     );
+    if (Plataforma.movil) {
+      return _movil(
+        context,
+        cuerpo,
+        ruta == '/' ? 'Inicio' : paginas[ruta] ?? 'Página no encontrada',
+      );
+    }
     final barraVecino = vecino && ancho <= 600;
     final qrAbajo = comercio && ancho <= 800;
     final titulo = ruta == '/'

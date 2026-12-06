@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/tema.dart';
+import '../services/plataforma.dart';
 import '../services/cliente.dart';
 import 'iconos.dart';
 import 'piezas.dart';
@@ -39,27 +40,30 @@ class Volver extends StatelessWidget {
   const Volver(this.texto, this.destino, {super.key});
   final String texto, destino;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: TextButton(
-      style: estiloBoton(
-        alto: 44,
-        peso: 400,
-        relleno: const EdgeInsets.symmetric(horizontal: 4),
-        radioBorde: 4,
-        decoracion: TextDecoration.underline,
-      ),
-      onPressed: () => context.go(destino),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Lucide.arrowLeft, size: 18),
-          const SizedBox(width: 8),
-          Flexible(child: Text(texto)),
-        ],
-      ),
-    ),
-  );
+  // En el teléfono la flecha de la barra superior cumple esta función.
+  Widget build(BuildContext context) => Plataforma.movil
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: TextButton(
+            style: estiloBoton(
+              alto: 44,
+              peso: 400,
+              relleno: const EdgeInsets.symmetric(horizontal: 4),
+              radioBorde: 4,
+              decoracion: TextDecoration.underline,
+            ),
+            onPressed: () => context.go(destino),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Lucide.arrowLeft, size: 18),
+                const SizedBox(width: 8),
+                Flexible(child: Text(texto)),
+              ],
+            ),
+          ),
+        );
 }
 
 /// Muestra "Cargando…" o el error con Reintentar; si no, el contenido.
