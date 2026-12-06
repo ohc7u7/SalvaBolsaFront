@@ -9,3 +9,18 @@ La misma app Flutter de la web, con la capa de plataforma del teléfono en `lib/
 - Teléfono por wifi: `API_URL=http://<IP del PC>:8000/api/v1` y el backend escuchando en `0.0.0.0`.
 - APK de prueba: `flutter build apk --debug` → `build/app/outputs/flutter-apk/app-debug.apk`
   (`adb install -r` para instalarlo). El http sin cifrar solo se permite en debug.
+
+## Versión release
+
+En release Android no permite http sin cifrar (`usesCleartextTraffic` solo está en el
+manifiesto de debug), así que el backend local `http://127.0.0.1:8000` no responde.
+La API debe ir por https y pasarse al compilar:
+
+```
+flutter build apk --release --dart-define=API_URL=https://<servidor>/api/v1
+```
+
+- Sin `--dart-define`, la app usa `http://127.0.0.1:8000/api/v1` y en release no conecta.
+- La pasarela de pago también debe ser https.
+- Por ahora el release se firma con la clave de debug (`android/app/build.gradle.kts`):
+  sirve para probar en un teléfono, no para publicar en Google Play.
