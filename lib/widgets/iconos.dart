@@ -28,6 +28,7 @@ abstract final class Lucide {
   static const logIn = IconData(0xe10d, fontFamily: _f);
   static const logOut = IconData(0xe10e, fontFamily: _f);
   static const mapPin = IconData(0xe111, fontFamily: _f);
+  static const menu = IconData(0xe115, fontFamily: _f);
   static const maximize = IconData(0xe112, fontFamily: _f);
   static const milk = IconData(0xe399, fontFamily: _f);
   static const package = IconData(0xe129, fontFamily: _f);

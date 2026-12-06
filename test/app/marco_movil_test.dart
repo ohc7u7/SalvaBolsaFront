@@ -83,4 +83,34 @@ void main() {
     expect(ruta(t), '/vecino/perfil');
     expect(avisos.last, isFalse);
   });
+
+  testWidgets('el comercio navega con la barra inferior', (t) async {
+    await abrirMovil(t, '/comercio/ayuda', 'COMERCIANTE');
+    expect(find.text('Portal del comercio'), findsNothing);
+    for (final opcion in ['Resumen', 'Bolsas', 'Validar', 'Saldo', 'Más']) {
+      expect(find.text(opcion), findsWidgets, reason: opcion);
+    }
+    await pulsar(t, find.text('Validar'));
+    expect(ruta(t), '/comercio/validar');
+  });
+
+  testWidgets('Más ofrece Productos, Perfil del local y Ayuda', (t) async {
+    await abrirMovil(t, '/comercio/validar', 'COMERCIANTE');
+    await pulsar(t, find.text('Más'));
+    for (final opcion in ['Productos', 'Perfil del local', 'Ayuda']) {
+      expect(find.text(opcion), findsOneWidget, reason: opcion);
+    }
+    await pulsar(t, find.text('Productos'));
+    expect(ruta(t), '/comercio/productos');
+    await atras(t);
+    expect(ruta(t), '/comercio/resumen');
+  });
+
+  testWidgets('Atrás con Más abierto solo lo cierra', (t) async {
+    await abrirMovil(t, '/comercio/validar', 'COMERCIANTE');
+    await pulsar(t, find.text('Más'));
+    await atras(t);
+    expect(find.text('Perfil del local'), findsNothing);
+    expect(ruta(t), '/comercio/validar');
+  });
 }

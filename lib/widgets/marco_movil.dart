@@ -1,10 +1,25 @@
 part of 'marco.dart';
 
+/// Opciones del comercio que caben en la barra inferior del teléfono; el
+/// resto va en "Más".
+const _barraComercio = <Opcion>[
+  ('Resumen', resumen, Lucide.layoutDashboard),
+  ('Bolsas', '/comercio/bolsas', Lucide.shoppingBag),
+  ('Validar', '/comercio/validar', Lucide.qrCode),
+  ('Saldo', '/comercio/saldo', Lucide.wallet),
+];
+const _masComercio = <Opcion>[
+  ('Productos', '/comercio/productos', Lucide.package),
+  ('Perfil del local', '/comercio/local', Lucide.store),
+  ('Ayuda', '/comercio/ayuda', Lucide.circleQuestionMark),
+];
+
 /// Carcasa de la app en el teléfono: barra superior con el título y la
 /// flecha atrás, contenido sin el pie de la web y barra inferior por rol.
 extension _Movil on _MarcoState {
   Widget _movil(BuildContext context, Widget cuerpo, String titulo) {
     final ruta = widget.ruta;
+    final comercio = ruta.startsWith('/comercio/');
     final vecino = ruta.startsWith('/vecino/');
     final padre = rutaPadre(widget.ubicacion);
     final inicio = ruta == '/';
@@ -66,7 +81,9 @@ extension _Movil on _MarcoState {
               ],
             ),
           ),
-          bottomNavigationBar: vecino && sesion.rol == 'VECINO'
+          bottomNavigationBar: comercio
+              ? _barraComercioMovil(context)
+              : vecino && sesion.rol == 'VECINO'
               ? _barraInferior(context)
               : null,
         ),
@@ -132,6 +149,163 @@ extension _Movil on _MarcoState {
             child: _carrito()!.first,
           ),
       ],
+    ),
+  );
+
+  /// Barra del comercio: Validar al centro y destacado, porque es lo que se
+  /// usa en el mostrador con el vecino esperando.
+  Widget _barraComercioMovil(BuildContext context) {
+    final enMas = _masComercio.any((o) => activo(o.$2));
+    Widget pestana(Opcion o, {bool destacada = false}) {
+      final esActivo = activo(o.$2);
+      final color = esActivo ? verdeOscuro : textoSuave;
+      return Expanded(
+        child: Semantics(
+          selected: esActivo,
+          button: true,
+          child: InkResponse(
+            onTap: () => context.go(o.$2),
+            containedInkWell: true,
+            highlightShape: BoxShape.rectangle,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (destacada)
+                  Container(
+                    width: 52,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: esActivo ? verdeOscuro : naranja,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Icon(
+                      o.$3,
+                      size: 22,
+                      color: esActivo ? Colors.white : verdeOscuro,
+                    ),
+                  )
+                else
+                  SizedBox(
+                    height: 36,
+                    child: Icon(o.$3, size: 22, color: color),
+                  ),
+                const SizedBox(height: 4),
+                Text(
+                  o.$1,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: letra(
+                    tamano: 13,
+                    peso: esActivo || destacada ? 650 : 450,
+                    color: destacada ? verdeOscuro : color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: borde)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 72,
+          child: Row(
+            children: [
+              for (final (i, o) in _barraComercio.indexed)
+                pestana(o, destacada: i == 2),
+              Expanded(
+                child: Semantics(
+                  selected: enMas,
+                  button: true,
+                  child: InkResponse(
+                    onTap: () => _abrirMas(context),
+                    containedInkWell: true,
+                    highlightShape: BoxShape.rectangle,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          height: 36,
+                          child: Icon(
+                            Lucide.menu,
+                            size: 22,
+                            color: enMas ? verdeOscuro : textoSuave,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Más',
+                          style: letra(
+                            tamano: 13,
+                            peso: enMas ? 650 : 450,
+                            color: enMas ? verdeOscuro : textoSuave,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _abrirMas(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: crema,
+    showDragHandle: true,
+    builder: (hoja) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final o in _masComercio)
+              _filaMas(o.$1, o.$3, () {
+                Navigator.pop(hoja);
+                context.go(o.$2);
+              }, activa: activo(o.$2)),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _filaMas(
+    String texto,
+    IconData icono,
+    VoidCallback alPulsar, {
+    bool activa = false,
+  }) => Semantics(
+    selected: activa,
+    child: TextButton(
+      style: estiloBoton(
+        fondo: activa ? verdeSuave : null,
+        color: verdeOscuro,
+        peso: activa ? 650 : 500,
+        alto: 56,
+        alineacion: Alignment.centerLeft,
+        relleno: const EdgeInsets.symmetric(horizontal: 16),
+      ),
+      onPressed: alPulsar,
+      child: Row(
+        children: [
+          Icon(icono, size: 22),
+          const SizedBox(width: 16),
+          Flexible(child: Text(texto)),
+        ],
+      ),
     ),
   );
 }
