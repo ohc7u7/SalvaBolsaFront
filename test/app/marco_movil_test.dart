@@ -113,4 +113,19 @@ void main() {
     expect(find.text('Perfil del local'), findsNothing);
     expect(ruta(t), '/comercio/validar');
   });
+
+  testWidgets('sin sesión el inicio es una bienvenida', (t) async {
+    await abrirMovil(t, '/');
+    expect(find.text('Crear cuenta'), findsOneWidget);
+    expect(find.text('Tengo un comercio'), findsOneWidget);
+    await pulsar(t, find.text('Entrar'));
+    expect(ruta(t), '/entrar');
+    await atras(t);
+    expect(ruta(t), '/');
+  });
+
+  testWidgets('con sesión el inicio lleva a la pestaña del rol', (t) async {
+    await abrirMovil(t, '/', 'VECINO');
+    expect(ruta(t), '/vecino/descubrir');
+  });
 }

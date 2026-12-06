@@ -15,7 +15,9 @@ import '../screens/comercio/saldo/saldo.dart';
 import '../screens/comercio/validar/validar_retiro.dart';
 import '../screens/publico/ayuda.dart';
 import '../screens/publico/entrar.dart';
+import '../screens/publico/bienvenida.dart';
 import '../screens/publico/inicio.dart';
+import '../services/plataforma.dart';
 import '../screens/publico/recuperar_password.dart';
 import '../screens/publico/registro_comercio.dart';
 import '../screens/publico/registro_vecino.dart';
@@ -72,6 +74,10 @@ class _AplicacionState extends State<Aplicacion> {
     redirect: (context, state) {
       final ruta = state.matchedLocation;
       if (state.error != null) return null;
+      // En el teléfono quien ya entró parte en su pestaña, no en la portada.
+      if (Plataforma.movil && ruta == '/' && sesion.rol != null) {
+        return inicioDe(sesion.rol);
+      }
       if (ruta == '/entrar' && sesion.rol != null) {
         return despuesDeEntrar(
           state.uri.queryParameters['volver'],
@@ -138,7 +144,9 @@ class _AplicacionState extends State<Aplicacion> {
   );
 
   Widget _contenido(BuildContext context, String ruta, GoRouterState state) {
-    if (ruta == '/') return const Inicio();
+    if (ruta == '/') {
+      return Plataforma.movil ? const Bienvenida() : const Inicio();
+    }
     final id = state.pathParameters['id'];
     switch (ruta) {
       case resumen:
