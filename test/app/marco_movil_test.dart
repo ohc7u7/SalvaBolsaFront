@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:salvabolsa/app/aplicacion.dart';
+import 'package:salvabolsa/app/historial.dart';
 import 'package:salvabolsa/services/credenciales_guardadas.dart';
 import 'package:salvabolsa/services/plataforma.dart';
 import 'package:salvabolsa/services/sesion/almacen.dart';
@@ -48,7 +49,10 @@ Future<void> atras(WidgetTester t) async {
 }
 
 void main() {
-  setUp(() => guardarAcceso(null));
+  setUp(() {
+    guardarAcceso(null);
+    historial.limpiar();
+  });
 
   testWidgets('Atrás de Android vuelve a la página padre', (t) async {
     await abrirMovil(t, '/vecino/perfil/datos', 'VECINO');
@@ -115,7 +119,7 @@ void main() {
     await pulsar(t, find.text('Productos'));
     expect(ruta(t), '/comercio/productos');
     await atras(t);
-    expect(ruta(t), '/comercio/resumen');
+    expect(ruta(t), '/comercio/validar');
   });
 
   testWidgets('Atrás con Más abierto solo lo cierra', (t) async {
@@ -167,5 +171,18 @@ void main() {
     await atras(t);
     expect(ruta(t), '/vecino/perfil');
     expect(avisos.last, isFalse);
+  });
+
+  testWidgets('Atrás vuelve a la pantalla anterior, no a la de arriba', (
+    t,
+  ) async {
+    await abrirMovil(t, '/');
+    await pulsar(t, find.text('Entrar'));
+    await pulsar(t, find.text('¿Olvidaste tu contraseña?'));
+    expect(ruta(t), '/recuperar-password');
+    await atras(t);
+    expect(ruta(t), '/entrar');
+    await pulsar(t, find.byTooltip('Atrás'));
+    expect(ruta(t), '/');
   });
 }

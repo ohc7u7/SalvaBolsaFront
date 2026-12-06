@@ -21,7 +21,13 @@ extension _Movil on _MarcoState {
     final ruta = widget.ruta;
     final comercio = ruta.startsWith('/comercio/');
     final vecino = ruta.startsWith('/vecino/');
-    final padre = rutaPadre(widget.ubicacion);
+    // Solo la pantalla en primer plano: la que se va también se redibuja.
+    if (ModalRoute.of(context)?.isCurrent ?? true) {
+      historial.registrar(GoRouterState.of(context).uri.toString());
+    }
+    // Atrás vuelve a la pantalla anterior; si se llegó directo (un enlace),
+    // a la de arriba en la dirección.
+    final padre = historial.anterior() ?? rutaPadre(widget.ubicacion);
     final inicio = ruta == '/';
     final sesion = widget.cliente.sesion;
     final zona = ruta == descubrir && sesion.rol == 'VECINO'

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/historial.dart';
 import '../app/rutas.dart';
 import '../app/tema.dart';
 import '../services/autenticacion.dart';
