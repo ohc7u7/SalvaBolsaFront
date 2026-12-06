@@ -5,6 +5,7 @@ import '../services/pasarela/memoria.dart' as pasarela;
 
 import '../services/plataforma.dart';
 import 'credenciales_seguras.dart';
+import 'escaner.dart';
 import '../services/sesion/memoria.dart' as sesion;
 
 /// Almacén cifrado del teléfono (Keystore en Android, Keychain en iOS).
@@ -29,4 +30,7 @@ Future<void> configurarMovil() async {
 
   // Credencial de retiro: se ve sin conexión mientras no venza (RNF-16).
   Plataforma.credenciales = CredencialesSeguras(almacenSeguro);
+
+  // Validar retiro: el comercio lee el QR con la cámara (RF-13).
+  Plataforma.escanearQr = abrirEscaner;
 }

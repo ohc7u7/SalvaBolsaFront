@@ -15,6 +15,16 @@ extension Retiros on Cliente {
         ),
       );
 
+  /// Verifica el QR escaneado de la credencial. No libera fondos.
+  Future<VerificacionRetiro> verificarQr(String qrToken) async =>
+      VerificacionRetiro.fromJson(
+        await pedir(
+          _ruta,
+          metodo: 'POST',
+          cuerpo: {'metodo': 'QR', 'qrToken': qrToken},
+        ),
+      );
+
   /// Confirma la entrega. La [clave] se repite en los reintentos de la
   /// misma confirmación, para no liberar los fondos dos veces.
   Future<EntregaConfirmada> confirmarEntrega(

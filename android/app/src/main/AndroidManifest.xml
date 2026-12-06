@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Validar retiro: leer el QR de la credencial. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
     <application
         android:label="SalvaBolsa"
         android:name="${applicationName}"
