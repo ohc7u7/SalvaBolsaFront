@@ -3,6 +3,8 @@ import 'rutas.dart';
 /// Pasos que no son destino de Atrás una vez que se avanza desde ellos: el
 /// pago ya iniciado y los formularios ya enviados.
 const _sinVuelta = {
+  '/verificar-correo',
+  '/restablecer-password',
   '/vecino/carrito/:id/pago',
   '/vecino/perfil/datos',
   '/vecino/perfil/preferencias',
