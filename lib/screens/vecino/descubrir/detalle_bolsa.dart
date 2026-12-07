@@ -13,6 +13,7 @@ import '../../../services/cliente.dart';
 import '../../../services/descubrir.dart';
 import '../../../services/formato.dart';
 import '../../../services/ubicacion/recordada.dart';
+import '../../../widgets/accion_movil.dart';
 import '../../../widgets/formulario.dart';
 import '../../../widgets/icono_categoria.dart';
 import '../../../widgets/iconos.dart';
@@ -108,41 +109,71 @@ class _PaginaDetalleBolsaState extends State<PaginaDetalleBolsa> {
   @override
   Widget build(BuildContext context) {
     final e = error;
+    final fija = AccionMovil.disponible(context);
     // El id mal escrito (400) y el que no existe (404) se ven igual.
     if (!cargando && e != null && (e.estado == 400 || e.estado == 404)) {
-      return MensajePagina(
-        titulo: 'No encontramos esta bolsa',
-        detalle: 'Puede que la dirección esté mal o que ya no se publique.',
-        icono: Lucide.searchX,
-        children: [
-          Boton('Descubrir bolsas', alPulsar: () => context.go(volver)),
-        ],
+      return AccionMovil.fijar(
+        context,
+        accion: null,
+        child: MensajePagina(
+          titulo: 'No encontramos esta bolsa',
+          detalle: 'Puede que la dirección esté mal o que ya no se publique.',
+          icono: Lucide.searchX,
+          children: [
+            Boton('Descubrir bolsas', alPulsar: () => context.go(volver)),
+          ],
+        ),
       );
     }
     final b = bolsa;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Volver('Volver a Descubrir', volver),
-        if (cargando || e != null || b == null) ...[
-          Titulo(paginas['$descubrir/:id']!, tamano: tamanoTitulo(context)),
-          const SizedBox(height: 28),
-          EstadoCarga(
-            cargando: cargando,
-            error: e,
-            reintentar: cargar,
-            child: const SizedBox.shrink(),
-          ),
-        ] else
-          _contenido(context, b),
-      ],
+    final lista = !cargando && e == null && b != null;
+    return AccionMovil.fijar(
+      context,
+      accion: fija && lista && _puedeAgregar(b) ? _agregar(b) : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Volver('Volver a Descubrir', volver),
+          if (lista)
+            _contenido(context, b, mostrarAccion: !fija)
+          else ...[
+            Titulo(paginas['$descubrir/:id']!, tamano: tamanoTitulo(context)),
+            const SizedBox(height: 28),
+            EstadoCarga(
+              cargando: cargando,
+              error: e,
+              reintentar: cargar,
+              child: const SizedBox.shrink(),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
-  Widget _contenido(BuildContext context, DetalleBolsa b) {
+  bool _ventaCerrada(DetalleBolsa b) =>
+      !b.agregable || !clock.now().isBefore(b.ventana.fin);
+
+  bool _puedeAgregar(DetalleBolsa b) =>
+      !b.agotada && !_ventaCerrada(b) && widget.rol != 'COMERCIANTE';
+
+  Widget _agregar(DetalleBolsa b) => BotonAgregar(
+    key: ValueKey(b.publicacionId),
+    cliente: widget.cliente,
+    rol: widget.rol,
+    publicacionId: b.publicacionId,
+    etiqueta: '${b.nombre}, ${b.nombreComercial}',
+    alAgotarse: () => setState(() => bolsa = b.sinStock()),
+  );
+
+  Widget _contenido(
+    BuildContext context,
+    DetalleBolsa b, {
+    required bool mostrarAccion,
+  }) {
     final ancho = MediaQuery.sizeOf(context).width >= 960;
     final info = _informacion(b);
-    final compra = _compra(b);
+    final compra = _compra(b, mostrarAccion: mostrarAccion);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -242,9 +273,8 @@ class _PaginaDetalleBolsaState extends State<PaginaDetalleBolsa> {
     );
   }
 
-  Widget _compra(DetalleBolsa b) {
-    final cerrada =
-        !b.agotada && (!b.agregable || !clock.now().isBefore(b.ventana.fin));
+  Widget _compra(DetalleBolsa b, {required bool mostrarAccion}) {
+    final cerrada = _ventaCerrada(b);
     final estado = b.agotada
         ? 'Esta bolsa se agotó.'
         : cerrada
@@ -309,7 +339,7 @@ class _PaginaDetalleBolsaState extends State<PaginaDetalleBolsa> {
             'Disponibles',
             b.agotada ? 'Ninguna' : quedan(b.bolsasDisponibles),
           ),
-          const SizedBox(height: 20),
+          if (mostrarAccion || estado != null) const SizedBox(height: 20),
           if (estado != null)
             Semantics(
               liveRegion: true,
@@ -322,14 +352,8 @@ class _PaginaDetalleBolsaState extends State<PaginaDetalleBolsa> {
                 child: Text(estado, style: letra(peso: 650, alto: 1.6)),
               ),
             )
-          else if (widget.rol != 'COMERCIANTE')
-            BotonAgregar(
-              cliente: widget.cliente,
-              rol: widget.rol,
-              publicacionId: b.publicacionId,
-              etiqueta: '${b.nombre}, ${b.nombreComercial}',
-              alAgotarse: () => setState(() => bolsa = b.sinStock()),
-            ),
+          else if (mostrarAccion && widget.rol != 'COMERCIANTE')
+            _agregar(b),
         ],
       ),
     );
