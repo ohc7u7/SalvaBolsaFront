@@ -7,6 +7,7 @@ import '../../../models/publicacion.dart';
 import '../../../services/cliente.dart';
 import '../../../services/formato.dart';
 import '../../../services/plantillas.dart';
+import '../../../services/plataforma.dart';
 import '../../../services/publicaciones.dart';
 import '../../../widgets/formulario.dart';
 import '../../../widgets/iconos.dart';
@@ -382,7 +383,10 @@ class _PaginaPublicarState extends State<PaginaPublicar> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Volver('Bolsas', bolsas),
-        Text('1 DE 2', style: letra(color: cafe, peso: 650, alto: 1.6)),
+        Text(
+          Plataforma.movil ? 'Paso 1 de 2' : '1 DE 2',
+          style: letra(color: cafe, peso: 650, alto: 1.6),
+        ),
         Titulo(
           esSimilar ? 'Crear una bolsa similar' : 'Crear una bolsa',
           tamano: tamanoTitulo(context),

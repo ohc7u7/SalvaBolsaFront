@@ -5,6 +5,7 @@ import '../../../models/plantilla.dart';
 import '../../../models/publicacion.dart';
 import '../../../services/cliente.dart';
 import '../../../services/formato.dart';
+import '../../../services/plataforma.dart';
 import '../../../services/publicaciones.dart';
 import '../../../widgets/formulario.dart';
 import '../../../widgets/piezas.dart';
@@ -76,7 +77,10 @@ class _PasoRevisarState extends State<PasoRevisar> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('2 DE 2', style: letra(color: cafe, peso: 650, alto: 1.6)),
+        Text(
+          Plataforma.movil ? 'Paso 2 de 2' : '2 DE 2',
+          style: letra(color: cafe, peso: 650, alto: 1.6),
+        ),
         Titulo('Revisar publicación', tamano: tamanoTitulo(context)),
         const Bajada('Revisa los datos antes de publicar.'),
         const SizedBox(height: 32),
