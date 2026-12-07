@@ -4,6 +4,8 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Para leer el QR de retiro del vecino.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Para mostrarte bolsas cerca de ti.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
