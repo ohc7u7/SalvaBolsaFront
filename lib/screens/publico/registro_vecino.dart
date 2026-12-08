@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/vecino.dart';
 import '../../services/cliente.dart';
 import '../../services/cuentas.dart';
+import '../../services/plataforma.dart';
 import '../../widgets/formulario.dart';
 import '../../widgets/iconos.dart';
 import '../../widgets/piezas.dart';
@@ -100,9 +101,11 @@ class _RegistroVecinoState extends State<RegistroVecino> {
     if (registrado != null) {
       return Listo(
         titulo: 'Revisa tu correo',
-        detalle:
-            'Te enviamos un enlace a $registrado. Ábrelo para activar tu '
-            'cuenta y después entra con tu correo y contraseña.',
+        detalle: Plataforma.movil
+            ? 'Te enviamos un enlace a $registrado. Cópialo desde tu correo '
+                  'y pégalo aquí para activar tu cuenta.'
+            : 'Te enviamos un enlace a $registrado. Ábrelo para activar tu '
+                  'cuenta y después entra con tu correo y contraseña.',
         children: [
           Boton(
             'Ir a Entrar',
@@ -110,7 +113,9 @@ class _RegistroVecinoState extends State<RegistroVecino> {
             alPulsar: () => context.go('/entrar'),
           ),
           Boton(
-            '¿No te llegó? Pide otro enlace',
+            Plataforma.movil
+                ? 'Pegar enlace de confirmación'
+                : '¿No te llegó? Pide otro enlace',
             variante: Variante.claro,
             alPulsar: () => context.go(
               Uri(

@@ -2,11 +2,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/pasarela/memoria.dart' as pasarela;
-
 import '../services/plataforma.dart';
+import '../services/sesion/memoria.dart' as sesion;
+import '../services/ubicacion/memoria.dart' as ubicacion;
 import 'credenciales_seguras.dart';
 import 'escaner.dart';
-import '../services/sesion/memoria.dart' as sesion;
+import 'ubicacion_gps.dart';
 
 /// Almacén cifrado del teléfono (Keystore en Android, Keychain en iOS).
 const almacenSeguro = FlutterSecureStorage();
@@ -41,6 +42,9 @@ Future<void> configurarMovil() async {
 
   // Validar retiro: el comercio lee el QR con la cámara (RF-13).
   Plataforma.escanearQr = abrirEscaner;
+
+  ubicacion.responderUbicacion = posicionGps;
+  ubicacion.responderPermiso = permisoGps;
 }
 
 /// Lee la sesión guardada sin impedir que la app abra: si el almacén cifrado

@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../services/cliente.dart';
 import '../../services/cuentas.dart';
+import '../../services/plataforma.dart';
 import '../../widgets/formulario.dart';
 import '../../widgets/iconos.dart';
 import '../../widgets/piezas.dart';
+import 'pegar_enlace_correo.dart';
 import 'piezas_cuentas.dart';
 import 'validacion_cuentas.dart';
 import 'verificar_correo.dart';
@@ -26,6 +28,8 @@ class RecuperarPassword extends StatelessWidget {
         boton: 'Enviar enlace',
         pedir: cliente.recuperarPassword,
       ),
+      if (Plataforma.movil)
+        const Enlace('Pegar enlace de recuperación', '/restablecer-password'),
       const Enlace('Volver a Entrar', '/entrar'),
     ],
   );
@@ -109,7 +113,19 @@ class _RestablecerPasswordState extends State<RestablecerPassword> {
         ],
       );
     }
-    if ((widget.token ?? '').isEmpty || enlace != null) {
+    final faltaToken = (widget.token ?? '').isEmpty;
+    if (Plataforma.movil && faltaToken) {
+      return const PaginaCuenta(
+        titulo: 'Crear contraseña nueva',
+        bajada:
+            'Copia el enlace de recuperación desde tu correo y pégalo aquí.',
+        children: [
+          PegarEnlaceCorreo(ruta: '/restablecer-password'),
+          Enlace('Pedir otro enlace', '/recuperar-password'),
+        ],
+      );
+    }
+    if (faltaToken || enlace != null) {
       return Listo(
         titulo: enlace ?? 'Este enlace no es válido',
         detalle:
@@ -121,6 +137,8 @@ class _RestablecerPasswordState extends State<RestablecerPassword> {
             'Pedir otro enlace',
             alPulsar: () => context.go('/recuperar-password'),
           ),
+          if (Plataforma.movil)
+            const Enlace('Pegar otro enlace', '/restablecer-password'),
         ],
       );
     }

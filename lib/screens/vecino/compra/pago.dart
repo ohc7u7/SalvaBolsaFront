@@ -11,6 +11,7 @@ import '../../../services/descubrir.dart';
 import '../../../services/formato.dart';
 import '../../../services/pasarela/pasarela.dart';
 import '../../../services/plataforma.dart';
+import '../../../widgets/accion_movil.dart';
 import '../../../widgets/formulario.dart';
 import '../../../widgets/iconos.dart';
 import '../../../widgets/piezas.dart';
@@ -140,6 +141,10 @@ class _PaginaPagoState extends State<PaginaPago> {
             'Marca todas las condiciones para continuar con el pago.',
       );
       enfocarError(focoMarcas);
+      final condiciones = focoMarcas.context;
+      if (Plataforma.movil && condiciones != null) {
+        await Scrollable.ensureVisible(condiciones, alignment: .12);
+      }
       return;
     }
     setState(() {
@@ -194,27 +199,44 @@ class _PaginaPagoState extends State<PaginaPago> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const Volver('Volver al carrito', rutaCarrito),
-      const Paso(2),
-      Titulo('Pagar tu pedido', tamano: tamanoTitulo(context)),
-      const Bajada(
-        'Revisa la información y confirma cada punto antes de pagar.',
+  Widget build(BuildContext context) {
+    final p = pedido;
+    final fija = AccionMovil.disponible(context);
+    return AccionMovil.fijar(
+      context,
+      accion: fija && !cargando && error == null && p != null
+          ? _botonPago(p)
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Volver('Volver al carrito', rutaCarrito),
+          const Paso(2),
+          if (!fija) Titulo('Pagar tu pedido', tamano: tamanoTitulo(context)),
+          const Bajada(
+            'Revisa la información y confirma cada punto antes de pagar.',
+          ),
+          const SizedBox(height: 28),
+          EstadoCarga(
+            cargando: cargando,
+            error: error,
+            reintentar: cargar,
+            child: carrito == null
+                ? const SizedBox.shrink()
+                : p == null
+                ? _sinPedido()
+                : _contenido(p, mostrarAccion: !fija),
+          ),
+        ],
       ),
-      const SizedBox(height: 28),
-      EstadoCarga(
-        cargando: cargando,
-        error: error,
-        reintentar: cargar,
-        child: carrito == null
-            ? const SizedBox.shrink()
-            : pedido == null
-            ? _sinPedido()
-            : _contenido(pedido!),
-      ),
-    ],
+    );
+  }
+
+  Widget _botonPago(Pedido p) => Boton(
+    pagando ? 'Abriendo la pasarela…' : 'Pagar ${pesos(p.total)}',
+    icono: Lucide.creditCard,
+    ancho: true,
+    alPulsar: pagando || vencida ? null : () => pagar(p),
   );
 
   Widget _sinPedido() => Container(
@@ -252,7 +274,7 @@ class _PaginaPagoState extends State<PaginaPago> {
     ),
   );
 
-  Widget _contenido(Pedido p) {
+  Widget _contenido(Pedido p, {required bool mostrarAccion}) {
     final c = carrito!;
     final minimo = p.items.fold(0, (a, i) => a + i.valorMinimoGarantizado);
     final ahorro = minimo - p.total;
@@ -362,15 +384,10 @@ class _PaginaPagoState extends State<PaginaPago> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Boton(
-                    pagando
-                        ? 'Abriendo la pasarela…'
-                        : 'Pagar ${pesos(p.total)}',
-                    icono: Lucide.creditCard,
-                    ancho: true,
-                    alPulsar: pagando || vencida ? null : () => pagar(p),
-                  ),
-                  const SizedBox(height: 8),
+                  if (mostrarAccion) ...[
+                    _botonPago(p),
+                    const SizedBox(height: 8),
+                  ],
                   MensajeError(
                     vencida && errorPago == null
                         ? 'Se acabó el tiempo para pagar y las bolsas '

@@ -181,7 +181,7 @@ class _PaginaValidarState extends State<PaginaValidar> {
           corto: true,
           soloNumeros: true,
           invalido: intento && errorCodigo != null,
-          pista: '482913',
+          pista: Plataforma.movil ? '6 dígitos' : '482913',
           alEnviar: verificar,
           alCambiar: (_) {
             if (errorCodigo != null) setState(() => errorCodigo = null);

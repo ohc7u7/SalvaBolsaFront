@@ -10,6 +10,7 @@ import '../../../models/vecino.dart';
 import '../../../services/cliente.dart';
 import '../../../services/compra.dart';
 import '../../../services/formato.dart';
+import '../../../widgets/accion_movil.dart';
 import '../../../widgets/formulario.dart';
 import '../../../widgets/icono_categoria.dart';
 import '../../../widgets/iconos.dart';
@@ -144,52 +145,102 @@ class _PaginaCarritoState extends State<PaginaCarrito> {
   @override
   Widget build(BuildContext context) {
     final c = datos;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Paso(1),
-        Titulo('Tu carrito', tamano: tamanoTitulo(context)),
-        const Bajada(
-          'Tus bolsas quedan guardadas por 10 minutos como máximo. Págalas '
-          'antes de que se acabe el tiempo.',
-        ),
-        const SizedBox(height: 28),
-        Semantics(
-          liveRegion: true,
-          child: aviso == null
-              ? const SizedBox(width: double.infinity)
-              : Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 24),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
+    final fija = AccionMovil.disponible(context);
+    return AccionMovil.fijar(
+      context,
+      accion:
+          fija &&
+              !cargando &&
+              error == null &&
+              c != null &&
+              c.pedidos.isNotEmpty
+          ? Boton(
+              'Ir a pagar',
+              ancho: true,
+              iconoFinal: Lucide.arrowRight,
+              alPulsar: ocupado ? null : () => _elegirPedido(c.pedidos),
+            )
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Paso(1),
+          if (!fija) Titulo('Tu carrito', tamano: tamanoTitulo(context)),
+          const Bajada(
+            'Tus bolsas quedan guardadas por 10 minutos como máximo. Págalas '
+            'antes de que se acabe el tiempo.',
+          ),
+          const SizedBox(height: 28),
+          Semantics(
+            liveRegion: true,
+            child: aviso == null
+                ? const SizedBox(width: double.infinity)
+                : Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 24),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: verdeSuave,
+                      borderRadius: BorderRadius.circular(radio),
+                    ),
+                    child: Text(
+                      aviso!,
+                      style: letra(color: verdeOscuro, peso: 600, alto: 1.5),
+                    ),
                   ),
-                  decoration: BoxDecoration(
-                    color: verdeSuave,
-                    borderRadius: BorderRadius.circular(radio),
-                  ),
-                  child: Text(
-                    aviso!,
-                    style: letra(color: verdeOscuro, peso: 600, alto: 1.5),
-                  ),
-                ),
-        ),
-        EstadoCarga(
-          cargando: cargando,
-          error: error,
-          reintentar: cargar,
-          child: c == null
-              ? const SizedBox.shrink()
-              : c.pedidos.isEmpty
-              ? const _Vacio()
-              : _lleno(c),
-        ),
-      ],
+          ),
+          EstadoCarga(
+            cargando: cargando,
+            error: error,
+            reintentar: cargar,
+            child: c == null
+                ? const SizedBox.shrink()
+                : c.pedidos.isEmpty
+                ? const _Vacio()
+                : _lleno(c, mostrarAccion: !fija),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _lleno(Carrito c) => Column(
+  Future<void> _elegirPedido(List<Pedido> pedidos) async {
+    if (pedidos.length == 1) {
+      context.go(rutaPago(pedidos.single.pedidoId));
+      return;
+    }
+    final id = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: crema,
+      builder: (context) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Titulo('Elige un pedido', tamano: 22, nivel: 2),
+              for (final p in pedidos)
+                ListTile(
+                  title: Text(p.nombreComercial),
+                  subtitle: Text(pesos(p.total)),
+                  trailing: const Icon(Lucide.arrowRight),
+                  onTap: () => Navigator.of(context).pop(p.pedidoId),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted && id != null) context.go(rutaPago(id));
+  }
+
+  Widget _lleno(Carrito c, {required bool mostrarAccion}) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
@@ -207,6 +258,7 @@ class _PaginaCarritoState extends State<PaginaCarrito> {
           ocupado: ocupado,
           quitar: (item) => quitar(p, item),
           vencio: vencio,
+          mostrarAccion: mostrarAccion,
         ),
       ],
       const SizedBox(height: 32),
@@ -304,11 +356,12 @@ class _TarjetaCarrito extends StatelessWidget {
     required this.ocupado,
     required this.quitar,
     required this.vencio,
+    required this.mostrarAccion,
   });
   final Pedido pedido;
   final Duration desfase;
   final String? error;
-  final bool ocupado;
+  final bool ocupado, mostrarAccion;
   final void Function(ItemPedido) quitar;
   final VoidCallback vencio;
   @override
@@ -422,12 +475,13 @@ class _TarjetaCarrito extends StatelessWidget {
                     desfase: desfase,
                     alTerminar: vencio,
                   ),
-                Boton(
-                  'Ir a pagar',
-                  etiqueta: 'Ir a pagar el pedido de ${p.nombreComercial}',
-                  iconoFinal: Lucide.arrowRight,
-                  alPulsar: () => context.go(rutaPago(p.pedidoId)),
-                ),
+                if (mostrarAccion)
+                  Boton(
+                    'Ir a pagar',
+                    etiqueta: 'Ir a pagar el pedido de ${p.nombreComercial}',
+                    iconoFinal: Lucide.arrowRight,
+                    alPulsar: () => context.go(rutaPago(p.pedidoId)),
+                  ),
               ],
             ),
           ),

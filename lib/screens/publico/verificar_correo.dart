@@ -5,9 +5,11 @@ import '../../app/rutas.dart';
 import '../../app/tema.dart';
 import '../../services/cliente.dart';
 import '../../services/cuentas.dart';
+import '../../services/plataforma.dart';
 import '../../widgets/formulario.dart';
 import '../../widgets/iconos.dart';
 import '../../widgets/piezas.dart';
+import 'pegar_enlace_correo.dart';
 import 'piezas_cuentas.dart';
 import 'validacion_cuentas.dart';
 
@@ -202,6 +204,10 @@ class _VerificarCorreoState extends State<VerificarCorreo> {
       );
     }
     final (titulo, bajada) = switch (e?.codigo) {
+      null when Plataforma.movil => (
+        'Confirmar correo',
+        'Copia el enlace de confirmación desde tu correo y pégalo aquí.',
+      ),
       null when (widget.token ?? '').isEmpty => (
         'Pide otro enlace de confirmación',
         'Escribe el correo con que creaste tu cuenta y te enviaremos otro '
@@ -229,6 +235,8 @@ class _VerificarCorreoState extends State<VerificarCorreo> {
       titulo: titulo,
       bajada: bajada,
       children: [
+        if (Plataforma.movil && e?.codigo != 'EMAIL_YA_REGISTRADO')
+          const PegarEnlaceCorreo(ruta: '/verificar-correo'),
         if (e?.codigo != 'EMAIL_YA_REGISTRADO')
           FormularioCorreo(
             boton: 'Enviar otro enlace',

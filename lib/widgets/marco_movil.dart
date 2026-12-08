@@ -34,6 +34,7 @@ extension _Movil on _MarcoState {
     final padre = historial.anterior() ?? rutaPadre(widget.ubicacion);
     final inicio = ruta == '/';
     final sesion = widget.cliente.sesion;
+    final tieneBarraInferior = comercio || (vecino && sesion.rol == 'VECINO');
     final zona = ruta == descubrir && sesion.rol == 'VECINO'
         ? Padding(
             padding: const EdgeInsets.only(bottom: 20),
@@ -58,7 +59,7 @@ extension _Movil on _MarcoState {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         ?zona,
-                        cuerpo,
+                        AccionMovil(destino: accionMovil, child: cuerpo),
                         if (ruta == '/vecino/perfil') ...[
                           const SizedBox(height: 32),
                           _salir(),
@@ -94,6 +95,23 @@ extension _Movil on _MarcoState {
                       _salto(),
                     ],
                   ),
+                ),
+                ValueListenableBuilder(
+                  valueListenable: accionMovil,
+                  builder: (_, accion, _) => accion == null
+                      ? const SizedBox.shrink()
+                      : DecoratedBox(
+                          decoration: const BoxDecoration(
+                            color: crema,
+                            border: Border(top: BorderSide(color: borde)),
+                          ),
+                          child: SafeArea(
+                            top: false,
+                            bottom: !tieneBarraInferior,
+                            minimum: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+                            child: accion,
+                          ),
+                        ),
                 ),
               ],
             ),

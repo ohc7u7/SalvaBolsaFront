@@ -11,6 +11,7 @@ import '../../../models/bolsa_cercana.dart';
 import '../../../models/vecino.dart';
 import '../../../services/cliente.dart';
 import '../../../services/descubrir.dart';
+import '../../../services/plataforma.dart';
 import '../../../services/ubicacion/recordada.dart';
 import '../../../services/ubicacion/ubicacion.dart';
 import '../../../widgets/formulario.dart';
@@ -262,7 +263,8 @@ class _PaginaDescubrirState extends State<PaginaDescubrir> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Titulo('Descubre bolsas cerca de ti', tamano: tamanoTitulo(context)),
+      if (TituloPantalla.de(context) == null)
+        Titulo('Descubre bolsas cerca de ti', tamano: tamanoTitulo(context)),
       const Bajada(
         'Comida de locales de Temuco y Padre Las Casas. '
         'Las más cercanas primero.',
@@ -281,7 +283,9 @@ class _PaginaDescubrirState extends State<PaginaDescubrir> {
   String _estadoUbicacion() {
     final fallo = sinPermiso ? 'No pudimos usar tu ubicación. ' : '';
     if (ubicando) {
-      return 'Buscando tu ubicación. Tu navegador puede pedirte permiso.';
+      return Plataforma.movil
+          ? 'Buscando tu ubicación. Tu teléfono puede pedirte permiso.'
+          : 'Buscando tu ubicación. Tu navegador puede pedirte permiso.';
     }
     if (!tieneOrigen) {
       return '${fallo}Elige una comuna para ver bolsas cercanas.';

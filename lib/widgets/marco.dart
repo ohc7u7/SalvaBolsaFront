@@ -10,6 +10,7 @@ import '../services/cliente.dart';
 import '../services/formato.dart';
 import '../services/perfil_vecino.dart';
 import '../services/plataforma.dart';
+import 'accion_movil.dart';
 import 'formulario.dart';
 import 'iconos.dart';
 import 'piezas.dart';
@@ -56,6 +57,7 @@ class Marco extends StatefulWidget {
 }
 
 class _MarcoState extends State<Marco> {
+  final accionMovil = ValueNotifier<Widget?>(null);
   final contenido = FocusNode(
     debugLabel: 'Contenido principal',
     skipTraversal: true,
@@ -101,6 +103,7 @@ class _MarcoState extends State<Marco> {
   @override
   void dispose() {
     widget.visitas.removeListener(enfocarPagina);
+    accionMovil.dispose();
     contenido.dispose();
     super.dispose();
   }
