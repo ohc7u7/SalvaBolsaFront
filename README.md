@@ -27,3 +27,25 @@ Sin fvm, comprueba que `flutter --version` muestre Flutter 3.50.1 antes de ejecu
 flutter --version
 flutter pub get
 ```
+
+## Ejecutar contra el backend
+
+La URL de la API se define al compilar con `--dart-define=API_URL=...`. Por defecto es `http://127.0.0.1:8000/api/v1`, según la constante `direccionApi` en `lib/services/cliente.dart`.
+
+La web debe correr en `http://localhost:5173`, con el puerto fijado en `web_dev_config.yaml`, porque el backend solo acepta ese origen en CORS (`SALVABOLSA_WEB_ORIGINS`).
+
+Para usar la API local:
+
+```powershell
+flutter run -d web-server --web-port=5173 --web-hostname=localhost
+```
+
+Para usar otro servidor, reemplaza `<servidor>` por su dominio:
+
+```powershell
+flutter run -d web-server --web-port=5173 --web-hostname=localhost --dart-define=API_URL=https://<servidor>/api/v1
+```
+
+Para Android, ver [docs/movil.md](docs/movil.md).
+
+El backend se levanta según el README del repositorio SalvaBolsa (rama `develop`).
