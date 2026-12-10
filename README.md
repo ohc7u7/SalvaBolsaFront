@@ -49,3 +49,40 @@ flutter run -d web-server --web-port=5173 --web-hostname=localhost --dart-define
 Para Android, ver [docs/movil.md](docs/movil.md).
 
 El backend se levanta según el README del repositorio SalvaBolsa (rama `develop`).
+
+## Pruebas
+
+Desde la carpeta del proyecto, ejecuta el análisis y las pruebas:
+
+```powershell
+flutter analyze
+flutter test
+```
+
+Las pruebas de `test/` no necesitan levantar el backend: usan respuestas simuladas, incluida la API falsa de `test/apoyo/api_falsa.dart`.
+
+Para correr un solo archivo:
+
+```powershell
+flutter test test/login_test.dart
+```
+
+## Estructura
+
+- `lib/app/`: aplicación principal, rutas, tema e historial de navegación móvil.
+- `lib/models/`: modelos de datos de bolsas, comercios, vecinos, compras, pedidos, finanzas y retiros.
+- `lib/plataforma/`: integración móvil con almacenamiento seguro, GPS, escáner QR y apertura de la pasarela de pago.
+- `lib/screens/publico/`: pantallas de inicio, ayuda, ingreso, registro, verificación de correo y recuperación de contraseña.
+- `lib/screens/vecino/`: pantallas y reglas para descubrir bolsas, comprar, revisar rescates y editar el perfil.
+- `lib/screens/comercio/`: pantallas y reglas para gestionar productos y bolsas, configurar el local y la cuenta de abono, consultar resumen y saldo, y validar retiros.
+- `lib/services/`: cliente de la API, autenticación, operaciones del negocio y manejo de sesión, ubicación, pagos y credenciales.
+- `lib/widgets/`: componentes compartidos de navegación, formularios, iconos, paginación y presentación.
+- `test/`: pruebas de reglas, servicios y pantallas, con APIs falsas y otros apoyos.
+- `docs/`: guía para ejecutar y compilar la aplicación en Android.
+- `web/`: página de entrada, manifiesto e iconos de la aplicación web.
+- `android/`: proyecto Android, configuración de Gradle, manifiestos y recursos nativos.
+- `ios/`: proyecto de Xcode, configuración de Flutter, código de inicio, recursos y pruebas nativas de iOS.
+
+## Ramas
+
+El trabajo se integra en `develop`. La rama `main` no tiene la aplicación.
