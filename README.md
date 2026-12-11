@@ -86,3 +86,37 @@ flutter test test/login_test.dart
 ## Ramas
 
 El trabajo se integra en `develop`. La rama `main` no tiene la aplicación.
+
+## Docker
+
+Para construir la imagen:
+
+```powershell
+docker build --build-arg API_URL=http://localhost:8000/api/v1 -t salvabolsa-front .
+```
+
+La primera vez descarga Flutter 3.50.1 desde el tag oficial; tarda varios minutos.
+
+Para ejecutar y abrir http://localhost:8080:
+
+```powershell
+docker run -p 8080:80 salvabolsa-front
+```
+
+Para cambiar la API sin recompilar, crea un archivo `config.json` con `{"apiUrl": "https://api.ejemplo.cl/api/v1"}` en la carpeta actual y móntalo en `/usr/share/nginx/html/config.json`:
+
+```powershell
+docker run -p 8080:80 -v "${PWD}/config.json:/usr/share/nginx/html/config.json:ro" salvabolsa-front
+```
+
+Si `apiUrl` está vacío, como en `web/config.json`, se usa el valor de `--dart-define=API_URL`. El backend debe aceptar el origen `http://localhost:8080` en CORS (`SALVABOLSA_WEB_ORIGINS`).
+
+## Prueba de integración
+
+`integration_test/flujo_vecino_test.dart` entra con una cuenta de vecino real y comprueba que llega a Descubrir. Se salta si no se entregan `E2E_EMAIL` y `E2E_PASSWORD` o si el backend no responde.
+
+En web se corre con `flutter drive` y necesita ChromeDriver en ejecución, además de un archivo `test_driver/integration_test.dart` estándar de `integration_test`. Reemplaza los puntos suspensivos por las credenciales de la cuenta:
+
+```powershell
+flutter drive --driver=test_driver/integration_test.dart --target=integration_test/flujo_vecino_test.dart -d chrome --dart-define=E2E_EMAIL=... --dart-define=E2E_PASSWORD=...
+```
