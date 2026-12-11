@@ -254,6 +254,32 @@ void main() {
       );
     });
 
+    testWidgets('cuenta bloqueada: dice a qué hora puede volver a intentar', (
+      t,
+    ) async {
+      estadoLogin = 423;
+      respuestaLogin = {
+        'code': 'CUENTA_BLOQUEADA',
+        'message':
+            'Tu cuenta está bloqueada por 15 minutos tras 5 intentos fallidos',
+        'details': [
+          {
+            'campo': 'desbloqueoEn',
+            'motivo': 'Bloqueo temporal',
+            'valor': '2026-12-04T19:42:00-03:00',
+          },
+        ],
+      };
+      await abrir(t, '/entrar');
+      await escribir(t, 'ana@correo.cl', 'mala');
+      expect(
+        find.text(
+          'Tu cuenta está bloqueada por 15 minutos tras 5 intentos fallidos. Podrás intentar de nuevo a las 19:42.',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('vecina entra, vuelve a la página pedida y sale', (t) async {
       respuestaLogin = {
         'accessToken': acceso('VECINO', 1800),
