@@ -97,6 +97,7 @@ void main() {
       await abrir(t, '/vecino/descubrir', 'VECINO', api: api);
       await pulsar(t, find.text('Agregar al carrito').first);
       expect(find.text('Esta bolsa ya no está disponible'), findsOneWidget);
+      expect(find.text('Ir al carrito'), findsNothing);
       expect(ruta(t), '/vecino/descubrir');
 
       api.cercanas.first['bolsasDisponibles'] = 3;
@@ -109,6 +110,9 @@ void main() {
         findsOneWidget,
       );
       expect(api.carrito, isEmpty);
+      expect(find.text('Ir al carrito'), findsOneWidget);
+      await pulsar(t, find.text('Ir al carrito'));
+      expect(ruta(t), '/vecino/carrito');
     });
 
     testWidgets('un visitante primero entra', (t) async {
