@@ -235,6 +235,27 @@ void main() {
       expect(clave.controller!.text, isEmpty);
       expect(clave.obscureText, isTrue);
       expect(leerAcceso(), isNull);
+      expect(
+        find.text('¿Aún no confirmas tu correo? Reenvía la confirmación'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('el enlace de confirmación lleva a verificar el correo', (
+      t,
+    ) async {
+      estadoLogin = 401;
+      respuestaLogin = {
+        'code': 'CREDENCIALES_INVALIDAS',
+        'message': 'Correo o contraseña incorrectos',
+      };
+      await abrir(t, '/entrar');
+      await escribir(t, 'ana@correo.cl', 'mala');
+      await t.tap(
+        find.text('¿Aún no confirmas tu correo? Reenvía la confirmación'),
+      );
+      await t.pumpAndSettle();
+      expect(direccion(t).path, '/verificar-correo');
     });
 
     testWidgets('cuenta bloqueada: muestra el mensaje del servidor', (t) async {
@@ -251,6 +272,10 @@ void main() {
           'Tu cuenta está bloqueada por 15 minutos tras 5 intentos fallidos.',
         ),
         findsOneWidget,
+      );
+      expect(
+        find.text('¿Aún no confirmas tu correo? Reenvía la confirmación'),
+        findsNothing,
       );
     });
 
