@@ -253,3 +253,12 @@ String textoError(ErrorApi e) => _textos[e.codigo] ?? _conPunto(e.mensaje);
 
 String _conPunto(String texto) =>
     RegExp(r'[.!?…]$').hasMatch(texto) ? texto : '$texto.';
+
+/// Mensaje de bloqueo con la hora de desbloqueo, si está disponible.
+String mensajeCuentaBloqueada(ErrorApi e) {
+  final mensaje = _conPunto(e.mensaje);
+  final hasta = DateTime.tryParse(e.detalles['desbloqueoEn'] ?? '');
+  return hasta == null
+      ? mensaje
+      : '$mensaje Podrás intentar de nuevo a las ${hora(hasta)}.';
+}
