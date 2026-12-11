@@ -48,10 +48,12 @@ class Aplicacion extends StatefulWidget {
     super.key,
     this.inicial,
     this.transporte,
+    this.direccion = direccionApi,
     this.reloj = DateTime.now,
   });
   final String? inicial;
   final http.Client? transporte;
+  final String direccion;
 
   /// Hora actual; las pruebas la fijan.
   final DateTime Function() reloj;
@@ -62,7 +64,7 @@ class Aplicacion extends StatefulWidget {
 class _AplicacionState extends State<Aplicacion> {
   final sesion = Sesion();
   late final transporte = widget.transporte ?? http.Client();
-  late final cliente = Cliente(sesion, transporte);
+  late final cliente = Cliente(sesion, transporte, direccion: widget.direccion);
   late final perfil = PerfilVecino(cliente);
   final avisos = Avisos();
   final marcas = MarcasPago();
