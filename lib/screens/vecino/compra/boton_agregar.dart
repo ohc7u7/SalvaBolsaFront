@@ -32,6 +32,7 @@ class BotonAgregar extends StatefulWidget {
 
 class _BotonAgregarState extends State<BotonAgregar> {
   bool agregando = false;
+  bool limite = false;
   String? error, clave;
 
   Future<void> agregar() async {
@@ -48,6 +49,7 @@ class _BotonAgregarState extends State<BotonAgregar> {
     setState(() {
       agregando = true;
       error = null;
+      limite = false;
     });
     final miClave = clave ??= nuevaClave();
     try {
@@ -62,6 +64,7 @@ class _BotonAgregarState extends State<BotonAgregar> {
         setState(() {
           agregando = false;
           error = mensajeCompra(e);
+          limite = e.codigo == 'LIMITE_RETENCIONES_ALCANZADO';
         });
       }
     }
@@ -80,6 +83,16 @@ class _BotonAgregarState extends State<BotonAgregar> {
         alPulsar: agregando ? null : agregar,
       ),
       if (error != null) ...[const SizedBox(height: 8), MensajeError(error)],
+      if (limite) ...[
+        const SizedBox(height: 8),
+        Boton(
+          'Ir al carrito',
+          variante: Variante.claro,
+          icono: Lucide.shoppingCart,
+          ancho: true,
+          alPulsar: () => context.go(rutaCarrito),
+        ),
+      ],
     ],
   );
 }
