@@ -248,7 +248,7 @@ void main() {
       await escribir(t, 'ana@correo.cl', 'mala');
       expect(
         find.text(
-          'Tu cuenta está bloqueada por 15 minutos tras 5 intentos fallidos',
+          'Tu cuenta está bloqueada por 15 minutos tras 5 intentos fallidos.',
         ),
         findsOneWidget,
       );

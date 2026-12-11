@@ -9,6 +9,7 @@ import '../../widgets/formulario.dart';
 import '../../widgets/iconos.dart';
 import '../../widgets/piezas.dart';
 import 'piezas_cuentas.dart';
+import 'validacion_cuentas.dart';
 
 final _correo = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -70,6 +71,7 @@ class _PaginaEntrarState extends State<PaginaEntrar> {
         // 401: mensaje genérico, sin decir qué dato falló (RF-03 A1).
         error = switch (e.estado) {
           400 || 401 || 422 => 'Correo o contraseña incorrectos.',
+          423 => mensajeCuentaBloqueada(e),
           _ => e.mensaje,
         };
         password.clear();
