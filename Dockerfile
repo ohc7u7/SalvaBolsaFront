@@ -1,7 +1,17 @@
 # Compilar: docker build --build-arg API_URL=https://api.ejemplo.cl/api/v1 -t salvabolsa-front .
 # Ejecutar: docker run -p 8080:80 salvabolsa-front
+FROM debian:bookworm-slim AS build
 ARG FLUTTER_VERSION=3.50.1
-FROM ghcr.io/cirruslabs/flutter:${FLUTTER_VERSION} AS build
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git curl unzip xz-utils ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git clone --depth 1 --branch ${FLUTTER_VERSION} https://github.com/flutter/flutter.git /opt/flutter
+ENV PATH="/opt/flutter/bin:${PATH}"
+
+RUN flutter config --no-analytics --enable-web \
+    && flutter precache --web
 
 WORKDIR /app
 
