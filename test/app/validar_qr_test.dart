@@ -48,4 +48,18 @@ void main() {
     expect(find.text('Pedido P-20261204-0184'), findsNothing);
     expect(boton('Verificar código'), findsOneWidget);
   });
+
+  testWidgets('el menú dice Validar retiro cuando no hay cámara', (t) async {
+    Plataforma.escanearQr = null;
+    await abrir(t, '/comercio/saldo');
+    expect(boton('Validar retiro'), findsOneWidget);
+    expect(find.text('Validar QR'), findsNothing);
+  });
+
+  testWidgets('el menú dice Validar QR cuando hay cámara', (t) async {
+    Plataforma.escanearQr = (_) async => null;
+    await abrir(t, '/comercio/saldo');
+    expect(boton('Validar QR'), findsOneWidget);
+    expect(find.text('Validar retiro'), findsNothing);
+  });
 }
