@@ -13,7 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  analizar:
+  verificar:
+    name: Analizar y probar
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -25,3 +26,4 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze
+      - run: flutter test --reporter expanded
