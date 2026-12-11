@@ -48,6 +48,7 @@ class _PaginaEntrarState extends State<PaginaEntrar> {
   Map<String, String> errores = {};
   String? error;
   bool enviando = false, mostrar = false;
+  bool sugerirConfirmar = false;
 
   Future<void> enviar() async {
     if (enviando) return;
@@ -55,6 +56,7 @@ class _PaginaEntrarState extends State<PaginaEntrar> {
     setState(() {
       errores = revision;
       error = null;
+      sugerirConfirmar = false;
     });
     if (revision.isNotEmpty) {
       (revision.containsKey('email') ? focoEmail : focoPassword).requestFocus();
@@ -75,6 +77,7 @@ class _PaginaEntrarState extends State<PaginaEntrar> {
           _ => e.mensaje,
         };
         password.clear();
+        sugerirConfirmar = e.estado == 401;
       });
       focoPassword.requestFocus();
     } finally {
@@ -174,6 +177,11 @@ class _PaginaEntrarState extends State<PaginaEntrar> {
                     ),
                   ),
                   if (error != null) MensajeError(error),
+                  if (sugerirConfirmar)
+                    const Enlace(
+                      '¿Aún no confirmas tu correo? Reenvía la confirmación',
+                      '/verificar-correo',
+                    ),
                   Boton(
                     enviando ? 'Entrando…' : 'Entrar',
                     icono: Lucide.logIn,
