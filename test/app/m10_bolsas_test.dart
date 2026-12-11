@@ -39,7 +39,7 @@ void main() {
     expect(find.text('Retiro 19:00–20:15 · límite 20:30'), findsNWidgets(2));
     expect(find.text('Venta cerrada'), findsOneWidget);
     expect(find.textContaining('Camila R. · 1 bolsa'), findsOneWidget);
-    expect(find.text('Validar retiro'), findsOneWidget);
+    expect(find.bySemanticsLabel('Validar retiro de Camila R.'), findsOneWidget);
     // Sin disponibles no se ofrece despublicar (A2).
     expect(find.text('Despublicar'), findsOneWidget);
     expect(find.text('Crear una similar'), findsNWidgets(2));

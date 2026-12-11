@@ -254,7 +254,7 @@ class _MarcoState extends State<Marco> {
   }
 
   Widget _qr() => Boton(
-    'Validar QR',
+    Plataforma.escanearQr != null ? 'Validar QR' : 'Validar retiro',
     icono: Lucide.qrCode,
     ancho: true,
     alPulsar: () => context.go('/comercio/validar'),
